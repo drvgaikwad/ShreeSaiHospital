@@ -9,6 +9,7 @@ enum SearchType {
   PERSON
   PARCEL
   DOCUMENT
+  REGISTRATION
 }
 enum SearchStatus {
   RECEIVED
@@ -297,4 +298,29 @@ model DiscoveryRun {
   searchRequest SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   @@index([searchRequestId, createdAt])
+}
+
+
+model RegistrationDetail {
+  id String @id @default(cuid())
+  sourceRecordId String @unique
+  indexType String @default("INDEX_II") @db.VarChar(40)
+  registrationNumber String? @db.VarChar(120)
+  documentNumber String? @db.VarChar(120)
+  registrationYear Int?
+  subRegistrarOffice String? @db.VarChar(180)
+  instrumentType String? @db.VarChar(120)
+  executionDate DateTime?
+  registrationDate DateTime?
+  considerationAmount Decimal? @db.Decimal(18, 2)
+  marketValue Decimal? @db.Decimal(18, 2)
+  currency String @default("INR") @db.VarChar(3)
+  documentAvailability String? @db.VarChar(60)
+  documentAccessReferenceEnc String? @db.Text
+  sourceRecord SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([registrationNumber, registrationYear])
+  @@index([documentNumber, registrationYear])
+  @@index([subRegistrarOffice, registrationDate])
+  @@index([instrumentType, registrationDate])
 }
