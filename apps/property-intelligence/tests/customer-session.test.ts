@@ -9,8 +9,8 @@ test("customer session requires valid, unexpired, non-revoked session and verifi
   const session = {
     id: "session-1",
     accountId: "account-1",
-    expiresAt: new Date("2026-12-08T13:00:00.000Z"),
-    revokedAt: null,
+    expiresAt: new Date("2026-12-08T13:00:00.000Z") as Date,
+    revokedAt: null as Date | null,
     account: {
       id: "account-1",
       disabledAt: null,
