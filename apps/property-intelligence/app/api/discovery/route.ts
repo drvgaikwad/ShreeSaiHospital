@@ -176,8 +176,6 @@ export async function POST(request: NextRequest) {
           ? "An exact normalised-name token matched indexed records in this locality. This does not establish identity, ownership, or title."
           : "No exact name-token matches were found in approved, indexed sources for this locality. Variants and unindexed records may be absent.",
         results: links.map((link) => ({
-          recordedPartyRole: link.role, roleAsRecorded: link.roleAsRecorded,
-          validFrom: link.validFrom, validTo: link.validTo,
           sourceRecord: {
             recordId: link.sourceRecord.id,
             recordType: link.sourceRecord.recordType,
