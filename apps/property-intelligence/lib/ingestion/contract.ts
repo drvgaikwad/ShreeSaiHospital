@@ -81,6 +81,7 @@ export function validateImportBatch(input: unknown): ImportBatch {
     const village = text(row.village, 160);
     const surveyNumber = text(row.surveyNumber, 100);
     const ulpin = text(row.ulpin, 40);
+    if (ulpin && !surveyNumber) throw new Error(`Record ${index + 1} requires surveyNumber when ULPIN is supplied.`);
     if (!externalRecordKey || !recordType || !stateCode || !district || !taluka || !village) {
       throw new Error(`Record ${index + 1} requires externalRecordKey, recordType, stateCode, district, taluka and village.`);
     }
