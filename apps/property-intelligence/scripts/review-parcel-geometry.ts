@@ -21,7 +21,7 @@ async function main() {
     where: { id: geometryId },
     include: {
       sourceRegistry: true,
-      parcel: { select: { id: true, surveyNumber: true, subDivision: true, village: { select: { name: true, taluka: { select: { name: true, district: { select: { name: true, state: { select: { name: true } } } } } } } } },
+      parcel: { select: { id: true } },
       importBatch: { select: { id: true } }
     }
   });
