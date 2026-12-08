@@ -5,7 +5,7 @@ This layer adds server-side review operations for OCR candidates. It does not ex
 ## Implemented
 
 - The review queue is queried only after an injected trusted-server reviewer authorizer returns a reviewer ID.
-- Queue results include only jobs in NEEDS_REVIEW and fields still PENDING.
+- Queue results include only jobs in NEEDS_REVIEW and fields still PENDING. Reviewer-authorizer errors fail closed before database reads.
 - Candidate values and evidence are decrypted only through an injected server-side decryption adapter. Invalid encrypted payloads fail closed.
 - ACCEPT validates the original extracted value; CORRECT validates the proposed value against the same field-specific rules; REJECT records a rejection without promoting the value.
 - Corrected values are encrypted before persistence. Reviewer ID and timestamp are recorded on the field.
