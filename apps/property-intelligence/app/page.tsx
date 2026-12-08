@@ -31,7 +31,6 @@ type SourceInfo = {
   contentHash?: string | null;
   parcel?: ParcelInfo;
   registration?: { indexType?: string; registrationNumber?: string | null; documentNumber?: string | null; registrationYear?: number | null; subRegistrarOffice?: string | null; instrumentType?: string | null; executionDate?: string | null; registrationDate?: string | null; considerationAmount?: string | null; marketValue?: string | null; currency?: string; documentAvailability?: string | null };
-  recordedParties?: Array<{ role?: string; roleAsRecorded?: string | null }>;
 };
 type DiscoveryRecord = SourceInfo & {
   recordedPartyRole?: string;
@@ -319,7 +318,7 @@ export default function Home() {
                     <span className="record-result-icon"><FileSearch size={17} /></span>
                     <span className="record-result-copy">
                       <b>{source.recordType || "Property record"}</b>
-                      <small>{source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : record.roleAsRecorded || record.recordedPartyRole || "Person-related record"}</small>
+                      <small>{source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : "Person-related record"}</small>
                       <small>{place || source.source || "Source details available"}</small>
                     </span>
                     <ChevronRight size={15} />
@@ -341,13 +340,11 @@ export default function Home() {
                   {parcel?.village?.taluka?.name && <><dt>Taluka</dt><dd>{parcel.village.taluka.name}</dd></>}
                   {location?.name && <><dt>District</dt><dd>{location.name}</dd></>}
                   {location?.state?.name && <><dt>State</dt><dd>{location.state.name}</dd></>}
-                  {selectedRecord.roleAsRecorded && <><dt>Party role as recorded</dt><dd>{selectedRecord.roleAsRecorded}</dd></>}
                   {selectedRecord.recordedPartyRole && <><dt>Mapped party role</dt><dd>{selectedRecord.recordedPartyRole.replaceAll("_", " ")}</dd></>}
                   {source.registration?.documentNumber && <><dt>Document number</dt><dd>{source.registration.documentNumber}</dd></>}
                   {source.registration?.registrationYear && <><dt>Registration year</dt><dd>{source.registration.registrationYear}</dd></>}
                   {source.registration?.subRegistrarOffice && <><dt>Sub-Registrar Office</dt><dd>{source.registration.subRegistrarOffice}</dd></>}
                   {source.registration?.instrumentType && <><dt>Instrument type</dt><dd>{source.registration.instrumentType}</dd></>}
-                  {source.recordedParties?.length ? <><dt>Recorded party roles</dt><dd>{source.recordedParties.map((party) => party.roleAsRecorded || party.role).filter(Boolean).join(", ")}</dd></> : null}
                   {source.registration?.registrationDate && <><dt>Registration date</dt><dd>{formatDate(source.registration.registrationDate)}</dd></>}
                   {source.registration?.executionDate && <><dt>Execution date</dt><dd>{formatDate(source.registration.executionDate)}</dd></>}
                   {source.registration?.considerationAmount && <><dt>Consideration (recorded)</dt><dd>{"₹" + Number(source.registration.considerationAmount).toLocaleString("en-IN")}</dd></>}
