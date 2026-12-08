@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildPersonCandidateTeasers } from "@/lib/discovery/person-candidate-teasers";
 import { buildParcelRecordTeasers } from "@/lib/discovery/parcel-record-teasers";
+import { issueParcelDiscoveryTokens } from "@/lib/discovery/parcel-discovery-tokens";
 import { prisma } from "@/lib/prisma";
 import { createNameMatchToken, normalizeGeographyName } from "@/lib/discovery/name-normalization";
 
@@ -93,14 +94,16 @@ export async function POST(request: NextRequest) {
         orderBy: { retrievedAt: "desc" },
         take: 50
       });
-      const teasers = buildParcelRecordTeasers(records.filter(record => record.parcel).map(record => ({
+      const parcelTeaserInputs = records.filter(record => record.parcel).map(record => ({
         parcelId: record.parcel!.id,
         villageName: record.parcel!.village.name,
         talukaName: record.parcel!.village.taluka.name,
         districtName: record.parcel!.village.taluka.district.name,
         stateName: record.parcel!.village.taluka.district.state.name,
         indexedRecordCount: 1
-      })));
+      }));
+      const parcelTokenMap = await issueParcelDiscoveryTokens(prisma, parcelTeaserInputs.map(item => ({ parcelId: item.parcelId, discoveryType: "PARCEL" })));
+      const teasers = buildParcelRecordTeasers(parcelTeaserInputs, parcelTokenMap);
       return NextResponse.json({
         status: teasers.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
         message: teasers.length
@@ -169,13 +172,15 @@ export async function POST(request: NextRequest) {
         take: 50
       });
       // The response helper strips parcel IDs, source-record IDs and party associations.
-      const candidates = buildPersonCandidateTeasers(links.map(link => ({
+      const personCandidateInputs = links.map(link => ({
         parcelId: link.parcelId,
         villageName: link.sourceRecord.parcel?.village?.name,
         talukaName: link.sourceRecord.parcel?.village?.taluka?.name,
         districtName: link.sourceRecord.parcel?.village?.taluka?.district?.name,
         stateName: link.sourceRecord.parcel?.village?.taluka?.district?.state?.name
-      })));
+      }));
+      const personTokenMap = await issueParcelDiscoveryTokens(prisma, personCandidateInputs.map(item => ({ parcelId: item.parcelId, discoveryType: "PERSON" })));
+      const candidates = buildPersonCandidateTeasers(personCandidateInputs, personTokenMap);
       return NextResponse.json({
         status: candidates.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
         message: candidates.length
