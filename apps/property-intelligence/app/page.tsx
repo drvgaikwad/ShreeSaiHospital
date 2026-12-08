@@ -10,6 +10,7 @@ type Workspace = "map" | "chat";
 type SearchKind = "person" | "parcel" | "document" | "registration" | "question" | "unknown";
 type ParcelInfo = {
   surveyNumber?: string;
+  ulpin?: string;
   subDivision?: string;
   village?: {
     name?: string;
@@ -321,7 +322,7 @@ export default function Home() {
                     <span className="record-result-icon"><FileSearch size={17} /></span>
                     <span className="record-result-copy">
                       <b>{source.recordType || "Property record"}</b>
-                      <small>{source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : "Person-related record"}</small>
+                      <small>{parcel?.ulpin ? "ULPIN " + parcel.ulpin : source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : "Indexed record"}</small>
                       <small>{place || source.source || "Source details available"}</small>
                     </span>
                     <ChevronRight size={15} />
@@ -338,12 +339,12 @@ export default function Home() {
               <div className="selected-record-card">
                 <div className="selected-record-title"><FileText size={17} /><b>Selected record details</b></div>
                 <dl>
+                  {parcel?.ulpin && <><dt>Official ULPIN / Bhu-Aadhaar</dt><dd>{parcel.ulpin}</dd></>}
                   {parcel?.surveyNumber && <><dt>Survey / Gat number</dt><dd>{parcel.surveyNumber}{parcel.subDivision ? `/${parcel.subDivision}` : ""}</dd></>}
                   {parcel?.village?.name && <><dt>Village</dt><dd>{parcel.village.name}</dd></>}
                   {parcel?.village?.taluka?.name && <><dt>Taluka</dt><dd>{parcel.village.taluka.name}</dd></>}
                   {location?.name && <><dt>District</dt><dd>{location.name}</dd></>}
                   {location?.state?.name && <><dt>State</dt><dd>{location.state.name}</dd></>}
-                  {selectedRecord.recordedPartyRole && <><dt>Mapped party role</dt><dd>{selectedRecord.recordedPartyRole.replaceAll("_", " ")}</dd></>}
                   {source.registration?.documentNumber && <><dt>Document number</dt><dd>{source.registration.documentNumber}</dd></>}
                   {source.registration?.registrationYear && <><dt>Registration year</dt><dd>{source.registration.registrationYear}</dd></>}
                   {source.registration?.subRegistrarOffice && <><dt>Sub-Registrar Office</dt><dd>{source.registration.subRegistrarOffice}</dd></>}
