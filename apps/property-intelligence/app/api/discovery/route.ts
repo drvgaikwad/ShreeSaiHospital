@@ -114,11 +114,13 @@ export async function POST(request: NextRequest) {
         ...(registrationYear ? { registrationYear } : {}),
         ...(subRegistrarOffice ? { subRegistrarOffice: { contains: subRegistrarOffice, mode: "insensitive" as const } } : {})
       };
+      const villageRecord = await prisma.village.findFirst({ where: geography, select: { id: true } });
+      if (!villageRecord) return NextResponse.json({ status: "NO_INDEXED_RECORDS", message: "The village is not present in the approved geography master.", results: [] });
       const records = await prisma.sourceRecord.findMany({
         where: {
           sourceRegistry: { enabled: true, termsReviewed: true },
-          registrationDetail: { is: detailFilter },
-          parcel: { village: geography, ...(surveyNumber ? { surveyNumber } : {}) }
+          registrationDetail: { is: { ...detailFilter, villageId: villageRecord.id } },
+          ...(surveyNumber ? { parcel: { surveyNumber, village: geography } } : {})
         },
         include: {
           sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
