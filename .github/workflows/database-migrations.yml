@@ -1,0 +1,78 @@
+name: Database migration verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: property_intel
+          POSTGRES_USER: property
+          POSTGRES_PASSWORD: property
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U property -d property_intel"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply every migration in lexical order
+        env:
+          PGPASSWORD: property
+        run: |
+          for migration in database/migrations/*.sql; do
+            echo "Applying $migration"
+            psql -h localhost -U property -d property_intel -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Verify Maharashtra seed and safe source defaults
+        env:
+          PGPASSWORD: property
+        run: |
+          psql -h localhost -U property -d property_intel -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE district_count integer;
+          DECLARE source_count integer;
+          DECLARE automated_count integer;
+          BEGIN
+            SELECT count(*) INTO district_count
+              FROM jurisdictions
+             WHERE code LIKE 'IN-MH-DIST-%' AND level = 'district';
+            IF district_count <> 36 THEN
+              RAISE EXCEPTION 'Expected 36 Maharashtra districts, found %', district_count;
+            END IF;
+
+            SELECT count(*) INTO source_count
+              FROM source_registry WHERE source_code LIKE 'MH-%';
+            IF source_count <> 4 THEN
+              RAISE EXCEPTION 'Expected 4 registered Maharashtra sources, found %', source_count;
+            END IF;
+
+            SELECT count(*) INTO automated_count
+              FROM source_registry
+             WHERE source_code LIKE 'MH-%' AND automation_allowed;
+            IF automated_count <> 0 THEN
+              RAISE EXCEPTION 'No Maharashtra source may enable automation by default';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM source_service_catalog
+               WHERE service_code = 'MH-BHULEKH-712'
+                 AND access_class = 'view_only'
+                 AND NOT retrieval_enabled
+            ) THEN
+              RAISE EXCEPTION 'Mahabhulekh view-only service classification missing';
+            END IF;
+          END $$;
+          SQL
