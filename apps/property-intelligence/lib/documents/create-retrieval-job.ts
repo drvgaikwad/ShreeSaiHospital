@@ -67,7 +67,7 @@ export async function createDocumentRetrievalJob(
     }),
     db.propertyParcel.findUnique({
       where: { id: access.parcelId },
-      select: { village: { select: { taluka: { select: { district: { select: { state: { select: { code: true } } } } } } } }
+      select: { village: { select: { taluka: { select: { district: { select: { state: { select: { code: true } } } } } } } } }
     })
   ]);
   if (!source) return { outcome: "SOURCE_NOT_FOUND" };
