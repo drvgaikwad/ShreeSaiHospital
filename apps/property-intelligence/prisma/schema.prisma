@@ -238,6 +238,9 @@ model ParcelGeometry {
   maxLatitude Float
   positionalAccuracyM Float?
   verificationStatus String @default("UNREVIEWED") @db.VarChar(30)
+  reviewedBy String? @db.VarChar(160)
+  reviewedAt DateTime?
+  verificationNote String? @db.VarChar(1000)
   licenseNote String? @db.VarChar(500)
   sourceCapturedAt DateTime?
   retrievedAt DateTime @default(now())
