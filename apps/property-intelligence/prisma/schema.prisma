@@ -217,6 +217,8 @@ model PropertyParcel {
   partyLinks ParcelPersonLink[]
   sourceRecords SourceRecord[]
   geometries ParcelGeometry[]
+  purchaseOrders ParcelPurchaseOrder[]
+  entitlements ParcelEntitlement[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([villageId, surveyNumber, subDivision])
@@ -404,4 +406,111 @@ model RegistrationDetail {
   @@index([documentNumber, registrationYear])
   @@index([subRegistrarOffice, registrationDate])
   @@index([instrumentType, registrationDate])
+}
+
+enum ParcelPurchaseStatus {
+  CREATED
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum ParcelEntitlementStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum PaymentWebhookStatus {
+  RECEIVED
+  PROCESSED
+  REJECTED
+  FAILED
+}
+
+model CustomerAccount {
+  id String @id @default(cuid())
+  email String? @unique @db.VarChar(254)
+  phoneE164 String? @unique @db.VarChar(20)
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  disabledAt DateTime?
+  sessions CustomerSession[]
+  parcelPurchases ParcelPurchaseOrder[]
+  parcelEntitlements ParcelEntitlement[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([createdAt])
+}
+
+model CustomerSession {
+  id String @id @default(cuid())
+  accountId String
+  tokenHash String @unique @db.VarChar(128)
+  expiresAt DateTime
+  revokedAt DateTime?
+  lastSeenAt DateTime?
+  createdAt DateTime @default(now())
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, expiresAt])
+}
+
+model ParcelPurchaseOrder {
+  id String @id @default(cuid())
+  accountId String
+  parcelId String
+  idempotencyKey String @unique @db.VarChar(128)
+  provider String @db.VarChar(40)
+  providerOrderId String? @unique @db.VarChar(180)
+  providerPaymentId String? @unique @db.VarChar(180)
+  status ParcelPurchaseStatus @default(CREATED)
+  amountPaise Int
+  currency String @default("INR") @db.VarChar(3)
+  description String? @db.VarChar(300)
+  paidAt DateTime?
+  refundedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
+  entitlement ParcelEntitlement?
+  webhookEvents PaymentWebhookEvent[]
+  @@index([accountId, createdAt])
+  @@index([parcelId, status])
+}
+
+model ParcelEntitlement {
+  id String @id @default(cuid())
+  accountId String
+  parcelId String
+  purchaseOrderId String @unique
+  status ParcelEntitlementStatus @default(ACTIVE)
+  grantedAt DateTime @default(now())
+  expiresAt DateTime?
+  revokedAt DateTime?
+  revocationReason String? @db.VarChar(300)
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
+  purchaseOrder ParcelPurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  @@unique([accountId, parcelId])
+  @@index([accountId, status, expiresAt])
+  @@index([parcelId, status])
+}
+
+model PaymentWebhookEvent {
+  id String @id @default(cuid())
+  provider String @db.VarChar(40)
+  providerEventId String @db.VarChar(180)
+  payloadHash String @db.VarChar(64)
+  status PaymentWebhookStatus @default(RECEIVED)
+  receivedAt DateTime @default(now())
+  processedAt DateTime?
+  failureCode String? @db.VarChar(80)
+  purchaseOrderId String?
+  purchaseOrder ParcelPurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  @@unique([provider, providerEventId])
+  @@index([status, receivedAt])
+  @@index([purchaseOrderId])
 }
