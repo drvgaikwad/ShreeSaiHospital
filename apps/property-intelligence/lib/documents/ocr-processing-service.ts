@@ -169,3 +169,17 @@ export async function completeOcrProcessingJob(
 
   return { outcome: "NEEDS_REVIEW", fieldCount: encryptedFields.length };
 }
+
+
+export async function failOcrProcessingJob(
+  db: PrismaClient,
+  input: { jobId: string; errorCode: string },
+  now = new Date()
+): Promise<boolean> {
+  if (!input.jobId || !/^[A-Z0-9_]{2,80}$/.test(input.errorCode)) return false;
+  const updated = await db.ocrProcessingJob.updateMany({
+    where: { id: input.jobId, status: "PROCESSING" },
+    data: { status: "FAILED", errorCode: input.errorCode, completedAt: now }
+  });
+  return updated.count === 1;
+}
