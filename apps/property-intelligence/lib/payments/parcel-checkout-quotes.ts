@@ -9,7 +9,7 @@ const QUOTE_TTL_MS = 10 * 60 * 1000;
 
 export type ParcelQuoteResult =
   | { outcome: "QUOTE_CREATED" | "QUOTE_REUSED"; quoteId: string; amountPaise: number; currency: "INR"; priceVersion: string; expiresAt: Date }
-  | { outcome: "AUTHENTICATION_REQUIRED" | "PRICING_NOT_CONFIGURED" | "INVALID_REQUEST" | "INVALID_OR_EXPIRED_TEASER" | "ALREADY_UNLOCKED" | "PRIOR_ENTITLEMENT_REQUIRES_REVIEW" | "TEASER_ALREADY_QUOTED" | "IDEMPOTENCY_CONFLICT" | "MANUAL_REVIEW" };
+  | { outcome: "AUTHENTICATION_REQUIRED" | "PRICING_NOT_CONFIGURED" | "INVALID_REQUEST" | "INVALID_OR_EXPIRED_TEASER" | "ALREADY_UNLOCKED" | "PENDING_PURCHASE_EXISTS" | "PRIOR_ENTITLEMENT_REQUIRES_REVIEW" | "TEASER_ALREADY_QUOTED" | "IDEMPOTENCY_CONFLICT" | "MANUAL_REVIEW" };
 
 /**
  * Creates a priced quote only. This does not create a gateway order, charge
@@ -69,6 +69,16 @@ export async function createParcelCheckoutQuote(
     return { outcome: "ALREADY_UNLOCKED" };
   }
   if (entitlement) return { outcome: "PRIOR_ENTITLEMENT_REQUIRES_REVIEW" };
+
+  const pendingPurchase = await db.parcelPurchaseOrder.findFirst({
+    where: {
+      accountId: customer.accountId,
+      parcelId: resolved.parcelId,
+      status: { in: ["CREATED", "PENDING"] }
+    },
+    select: { id: true }
+  });
+  if (pendingPurchase) return { outcome: "PENDING_PURCHASE_EXISTS" };
 
   await db.parcelCheckoutQuote.updateMany({
     where: { accountId: customer.accountId, parcelId: resolved.parcelId, status: "ACTIVE", expiresAt: { lte: now } },
