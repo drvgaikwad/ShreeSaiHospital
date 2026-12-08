@@ -129,6 +129,7 @@ export default function Home() {
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoError, setGeoError] = useState("");
   const [selectedGeography, setSelectedGeography] = useState<GeographyResult | null>(null);
+  const [geoParentId, setGeoParentId] = useState("");
 
   const selectedRecord = result?.results?.find((record, index) =>
     (record.sourceRecord?.recordId || record.recordId || String(index)) === selectedRecordId
@@ -160,7 +161,8 @@ export default function Home() {
     setGeoError("");
     setGeoResults([]);
     try {
-      const response = await fetch(`/api/geography/lookup?q=${encodeURIComponent(value)}&level=${geoLevel}`);
+      const parent = geoParentId ? `&parentId=${encodeURIComponent(geoParentId)}` : "";
+      const response = await fetch(`/api/geography/lookup?q=${encodeURIComponent(value)}&level=${geoLevel}${parent}`);
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Location lookup failed.");
       setGeoResults((body.results || []) as GeographyResult[]);
@@ -185,6 +187,15 @@ export default function Home() {
     setResult(null);
     setSelectedRecordId("");
     const parsed = parseSearch(value);
+    const selectedVillage = selectedGeography?.level === "village" ? selectedGeography : null;
+    const searchPayload = parsed.payload ? {
+      ...parsed.payload,
+      ...(selectedVillage ? {
+        village: parsed.payload.village || selectedVillage.name,
+        district: parsed.payload.district || selectedVillage.district,
+        stateCode: parsed.payload.stateCode || selectedVillage.state?.code
+      } : {})
+    } : undefined);
 
     if (!parsed.payload) {
       const message = parsed.explanation || "I could not identify the search type.";
@@ -200,7 +211,7 @@ export default function Home() {
       const intake = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.payload)
+        body: JSON.stringify(searchPayload)
       });
       const intakeBody = await intake.json();
       if (!intake.ok) throw new Error(intakeBody.error || "The search request could not be submitted.");
@@ -211,7 +222,7 @@ export default function Home() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            ...(parsed.payload || {}),
+            ...(searchPayload || {}),
             type: parsed.kind === "person" ? "PERSON" : parsed.kind === "registration" ? "REGISTRATION" : "PARCEL"
           })
         });
@@ -313,11 +324,11 @@ export default function Home() {
             </div>
             {geoError && <p className="geo-feedback" role="status">{geoError}</p>}
             {geoResults.length > 0 && <div className="geo-results" role="listbox" aria-label="Location matches">
-              {geoResults.map((item) => <button key={item.id} type="button" role="option" aria-selected={selectedGeography?.id === item.id} onClick={() => { setSelectedGeography(item); setGeoResults([]); setGeoError(""); }}>
+              {geoResults.map((item) => <button key={item.id} type="button" role="option" aria-selected={selectedGeography?.id === item.id} onClick={() => { setSelectedGeography(item); setGeoResults([]); setGeoError(""); setGeoParentId(""); }}>
                 <span><b>{item.name}</b><small>{[item.taluka, item.district, item.state?.name].filter(Boolean).join(" · ") || item.level}</small></span><ChevronRight size={15} />
               </button>)}
             </div>}
-            {selectedGeography && <div className="geo-selected"><MapPin size={15} /><span><b>{selectedGeography.name}</b><small>{[selectedGeography.taluka, selectedGeography.district, selectedGeography.state?.name].filter(Boolean).join(" · ") || selectedGeography.level}</small></span><button type="button" onClick={() => setSelectedGeography(null)} aria-label="Clear selected location"><X size={15} /></button></div>}
+            {selectedGeography && <div className="geo-selected"><MapPin size={15} /><span><b>{selectedGeography.name}</b><small>{[selectedGeography.taluka, selectedGeography.district, selectedGeography.state?.name].filter(Boolean).join(" · ") || selectedGeography.level}</small></span>{selectedGeography.level !== "village" && <button type="button" className="geo-drill" onClick={() => { setGeoParentId(selectedGeography.id); setGeoLevel(selectedGeography.level === "district" ? "taluka" : "village"); setGeoQuery(""); setGeoResults([]); setGeoError(""); }}>{selectedGeography.level === "district" ? "Explore talukas" : "Explore villages"} <ChevronRight size={13} /></button>}<button type="button" onClick={() => { setSelectedGeography(null); setGeoParentId(""); }} aria-label="Clear selected location"><X size={15} /></button></div>}
           </form>
           <div className="map-canvas">
             <div className="map-grid-lines" />
