@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 type Workspace = "map" | "chat";
-type SearchKind = "person" | "parcel" | "document" | "question" | "unknown";
+type SearchKind = "person" | "parcel" | "document" | "registration" | "question" | "unknown";
 type ParcelInfo = {
   surveyNumber?: string;
   subDivision?: string;
@@ -30,6 +30,8 @@ type SourceInfo = {
   retrievedAt?: string | null;
   contentHash?: string | null;
   parcel?: ParcelInfo;
+  registration?: { indexType?: string; registrationNumber?: string | null; documentNumber?: string | null; registrationYear?: number | null; subRegistrarOffice?: string | null; instrumentType?: string | null; executionDate?: string | null; registrationDate?: string | null; considerationAmount?: string | null; marketValue?: string | null; currency?: string; documentAvailability?: string | null };
+  recordedParties?: Array<{ role?: string; roleAsRecorded?: string | null }>;
 };
 type DiscoveryRecord = SourceInfo & {
   recordedPartyRole?: string;
@@ -50,7 +52,9 @@ const generalHints = [
   "Search a person, village, survey number or document…",
   "Find possible parcels in a village…",
   "Search by a land parcel identifier…",
-  "Look up a registration document…"
+  "Search Index II by registration number and village…",
+  "Find a registered sale deed…",
+  "Explore registration history for a survey number…"
 ];
 
 const propertyHints = [
@@ -58,7 +62,9 @@ const propertyHints = [
   "Are older 7/12 extracts available?",
   "Can I examine mutation entries?",
   "What is the guideline value here?",
-  "Which registration records may relate to this land?"
+  "Which registration records may relate to this land?",
+  "Find Index II entries for this survey number…",
+  "Were sale deeds indexed for this parcel?"
 ];
 
 const personHints = [
@@ -80,7 +86,9 @@ function parseSearch(raw: string): { kind: SearchKind; payload?: Record<string, 
   if (person) return { kind: "person", payload: { type: "person", name: person[1].trim(), village: person[2].trim() } };
   const parcel = value.match(/^(?:survey|gat|parcel)\s*[:#]?\s*([\w./-]+)\s*(?:\||,|;|\bin\b)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
   if (parcel) return { kind: "parcel", payload: { type: "parcel", surveyNumber: parcel[1].trim(), village: parcel[2].trim() } };
-  const document = value.match(/^(?:document|index\s*ii|registration)\s*[:#]?\s*(.+)$/i);
+  const registration = value.match(/^(?:index\s*ii|registration|sale\s*deed)\s*[:#]?\s*(.+?)\s*(?:\||,|;)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
+  if (registration) return { kind: "registration", payload: { type: "registration", registrationNumber: registration[1].trim(), village: registration[2].trim() } };
+  const document = value.match(/^(?:document)\s*[:#]?\s*(.+)$/i);
   if (document) return { kind: "document", payload: { type: "document", documentReference: document[1].trim() } };
   if (/^(who|what|when|where|how|why|can|is|are|show|explain|tell|find|compare)\b/i.test(value) || value.endsWith("?")) {
     return { kind: "question", explanation: "This is a natural-language question. The AI provider is not connected yet, so it has not been answered or sent to an external AI service." };
@@ -163,13 +171,13 @@ export default function Home() {
       if (!intake.ok) throw new Error(intakeBody.error || "The search request could not be submitted.");
 
       let found: SearchResult = { requestId: intakeBody.requestId, message: intakeBody.message };
-      if (parsed.kind === "person" || parsed.kind === "parcel") {
+      if (parsed.kind === "person" || parsed.kind === "parcel" || parsed.kind === "registration") {
         const discovery = await fetch("/api/discovery", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...(parsed.payload || {}),
-            type: parsed.kind === "person" ? "PERSON" : "PARCEL"
+            type: parsed.kind === "person" ? "PERSON" : parsed.kind === "registration" ? "REGISTRATION" : "PARCEL"
           })
         });
         const body = await discovery.json();
