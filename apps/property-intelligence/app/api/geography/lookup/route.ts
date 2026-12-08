@@ -35,10 +35,42 @@ export async function GET(request: NextRequest) {
     take: 30,
     orderBy: { normalizedName: "asc" },
     include: {
-      state: { select: { id: true, name: true, code: true } },
-      district: { select: { id: true, name: true, code: true, state: { select: { name: true, code: true } } } },
-      taluka: { select: { id: true, name: true, code: true, district: { select: { name: true, code: true, state: { select: { name: true, code: true } } } } } },
-      village: { select: { id: true, name: true, localCode: true, taluka: { select: { name: true, code: true, district: { select: { name: true, code: true, state: { select: { name: true, code: true } } } } } } }
+      state: {
+        select: { id: true, name: true, code: true }
+      },
+      district: {
+        select: {
+          id: true, name: true, code: true,
+          state: { select: { name: true, code: true } }
+        }
+      },
+      taluka: {
+        select: {
+          id: true, name: true, code: true,
+          district: {
+            select: {
+              name: true, code: true,
+              state: { select: { name: true, code: true } }
+            }
+          }
+        }
+      },
+      village: {
+        select: {
+          id: true, name: true, localCode: true,
+          taluka: {
+            select: {
+              name: true, code: true,
+              district: {
+                select: {
+                  name: true, code: true,
+                  state: { select: { name: true, code: true } }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   });
 
