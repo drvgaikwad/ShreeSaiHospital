@@ -19,7 +19,7 @@ export type DocumentClassification = {
 };
 
 const rules: Array<{ type: PropertyDocumentType; terms: RegExp[] }> = [
-  { type: "MAHARASHTRA_7_12", terms: [/\b7\s*\/\s*12\b/i, /सातबारा/, /अधिकार अभिलेख/ ] },
+  { type: "MAHARASHTRA_7_12", terms: [/\b7\s*\/\s*12\b/i, /७\s*\/\s*१२/, /सातबारा/, /अधिकार अभिलेख/ ] },
   { type: "MAHARASHTRA_8A", terms: [/\b8\s*अ\b/i, /\b8A\b/i, /खाते उतारा/] },
   { type: "PROPERTY_CARD", terms: [/property\s*card/i, /मालमत्ता पत्रक/, /मिळकत पत्रिका/] },
   { type: "INDEX_II", terms: [/index\s*[- ]?ii/i, /सूची\s*क्रमांक\s*२/, /अनुक्रमांक\s*२/] },
