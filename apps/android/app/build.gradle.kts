@@ -6,8 +6,10 @@ plugins {
 android {
     namespace = "in.propertyintelligence.app"
     compileSdk = 36
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     defaultConfig { applicationId = "in.propertyintelligence.app"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "0.1.0" }
     buildFeatures { compose = true }
+    kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
