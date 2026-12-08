@@ -40,3 +40,6 @@ Only a verified full refund for the exact provider payment ID, full stored amoun
 - Keep parcel geometry's separate source permission and geometry verification checks in force.
 
 No payment provider, checkout, OTP flow or public unlock endpoint is connected by this work.
+
+
+Webhook replay hardening: if a provider reuses the same event ID with the same stored payload hash, it is treated as a duplicate. Reuse of that event ID with a different payload hash is rejected for manual review as an event-identity conflict. Payment events must also carry a valid provider order ID. This is separate from cryptographic signature verification, which remains the adapter's responsibility.
