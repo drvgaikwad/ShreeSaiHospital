@@ -3,7 +3,7 @@ import { authorizeParcelAccessByPurchase } from "@/lib/payments/parcel-access";
 import { evaluateRetrievalSourcePolicy } from "./retrieval-source-policy";
 
 export type CreateRetrievalJobResult =
-  | { outcome: "JOB_CREATED"; jobId: string; status: "QUEUED" | "MANUAL_REVIEW"; reused: boolean }
+  | { outcome: "JOB_CREATED"; jobId: string; status: "QUEUED" | "AUTHORIZATION_REQUIRED" | "IN_PROGRESS" | "RETRIEVED" | "EMPTY" | "FAILED" | "CANCELLED" | "MANUAL_REVIEW"; reused: boolean }
   | { outcome: "AUTHENTICATION_REQUIRED" | "ACCESS_DENIED" | "INVALID_REQUEST" | "SOURCE_NOT_FOUND" | "SOURCE_DISABLED" | "SOURCE_TERMS_NOT_REVIEWED" | "ACCESS_METHOD_MISMATCH" | "STATE_SCOPE_MISMATCH" | "UNSUPPORTED_ACCESS_METHOD" | "CUSTOMER_AUTHORIZATION_REQUIRED" | "IDEMPOTENCY_CONFLICT" | "MANUAL_REVIEW" };
 
 /**
@@ -52,7 +52,7 @@ export async function createDocumentRetrievalJob(
       && existing.requestedRecordType === requestedRecordType
       && (existing.authorizationReference ?? null) === (authorizationReference || null);
     return same
-      ? { outcome: "JOB_CREATED", jobId: existing.id, status: existing.status === "MANUAL_REVIEW" ? "MANUAL_REVIEW" : "QUEUED", reused: true }
+      ? { outcome: "JOB_CREATED", jobId: existing.id, status: existing.status, reused: true }
       : { outcome: "IDEMPOTENCY_CONFLICT" };
   }
 
@@ -118,7 +118,7 @@ export async function createDocumentRetrievalJob(
       if (raced && raced.purchaseOrderId === input.purchaseOrderId && raced.parcelId === access.parcelId
           && raced.sourceRegistryId === input.sourceRegistryId && raced.requestedRecordType === requestedRecordType
           && (raced.authorizationReference ?? null) === (authorizationReference || null)) {
-        return { outcome: "JOB_CREATED", jobId: raced.id, status: raced.status === "MANUAL_REVIEW" ? "MANUAL_REVIEW" : "QUEUED", reused: true };
+        return { outcome: "JOB_CREATED", jobId: raced.id, status: raced.status, reused: true };
       }
       return { outcome: "IDEMPOTENCY_CONFLICT" };
     }
