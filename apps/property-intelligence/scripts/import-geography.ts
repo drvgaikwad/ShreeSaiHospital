@@ -37,6 +37,16 @@ function aliases(p:Place):Alias[] {
  const seen=new Set<string>();
  return list.filter(a=>{const key=a.language.toLowerCase()+":"+normalizeGeographyName(a.name);if(seen.has(key))return false;seen.add(key);return true;});
 }
+async function saveExternalCode(tx:any, batchId:string, sourceRegistryId:string, retrievedAt:Date, entityType:"STATE"|"DISTRICT"|"TALUKA"|"VILLAGE", code:string, parent:Record<string,string>) {
+ const data={
+  sourceSystem:"MH_LGD",entityType,code,sourceRegistryId,sourceBatchId:batchId,retrievedAt,...parent
+ };
+ await tx.geographyExternalCode.upsert({
+  where:{sourceSystem_entityType_code:{sourceSystem:"MH_LGD",entityType,code}},
+  create:data,
+  update:{sourceBatchId:batchId,retrievedAt,...parent}
+ });
+}
 async function saveAliases(tx: any,batchId:string,sourceRegistryId:string,parent:Record<string,string>,p:Place) {
  for(const a of aliases(p)){
   const normalizedName=normalizeGeographyName(a.name),language=a.language.toLowerCase();
@@ -86,21 +96,21 @@ async function main(){
   const state=await tx.state.upsert({where:{code:f.state.code},
    create:{code:f.state.code,name:f.state.nameEnglish,sourceBatchId:batch.id},
    update:{name:f.state.nameEnglish,sourceBatchId:batch.id}});
-  await saveAliases(tx,batch.id,registry.id,{stateId:state.id},f.state);
+  await saveAliases(tx,batch.id,registry.id,{stateId:state.id},f.state);\n  await saveExternalCode(tx,batch.id,registry.id,retrievedAt,"STATE",f.state.code,{stateId:state.id});
   const district=await tx.district.upsert({where:{stateId_code:{stateId:state.id,code:f.district.code}},
    create:{stateId:state.id,code:f.district.code,name:f.district.nameEnglish,sourceBatchId:batch.id},
    update:{name:f.district.nameEnglish,sourceBatchId:batch.id}});
-  await saveAliases(tx,batch.id,registry.id,{districtId:district.id},f.district);
+  await saveAliases(tx,batch.id,registry.id,{districtId:district.id},f.district);\n  await saveExternalCode(tx,batch.id,registry.id,retrievedAt,"DISTRICT",f.district.code,{districtId:district.id,stateId:state.id});
   for(const t of f.district.talukas){
    const taluka=await tx.taluka.upsert({where:{districtId_code:{districtId:district.id,code:t.code}},
     create:{districtId:district.id,code:t.code,name:t.nameEnglish,sourceBatchId:batch.id},
     update:{name:t.nameEnglish,sourceBatchId:batch.id}});
-   await saveAliases(tx,batch.id,registry.id,{talukaId:taluka.id},t);
+   await saveAliases(tx,batch.id,registry.id,{talukaId:taluka.id},t);\n   await saveExternalCode(tx,batch.id,registry.id,retrievedAt,"TALUKA",t.code,{talukaId:taluka.id,districtId:district.id,stateId:state.id});
    for(const v of t.villages){
     const village=await tx.village.upsert({where:{talukaId_localCode:{talukaId:taluka.id,localCode:v.code}},
      create:{talukaId:taluka.id,localCode:v.code,name:v.nameEnglish,language:"en",sourceBatchId:batch.id},
      update:{name:v.nameEnglish,language:"en",sourceBatchId:batch.id}});
-    await saveAliases(tx,batch.id,registry.id,{villageId:village.id},v);
+    await saveAliases(tx,batch.id,registry.id,{villageId:village.id},v);\n    await saveExternalCode(tx,batch.id,registry.id,retrievedAt,"VILLAGE",v.code,{villageId:village.id,talukaId:taluka.id,districtId:district.id,stateId:state.id});
    }
   }
   return {batchId:batch.id,stateCode:f.state.code,districtCode:f.district.code,talukaCount:f.district.talukas.length,villageCount:villages};
