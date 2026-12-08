@@ -14,7 +14,7 @@ export function isSafePrivateArtifactMetadata(input: {
 }): boolean {
   const prefix = "private/" + input.accountId + "/";
   const keyIsSafe = input.storageObjectKey.startsWith(prefix)
-    && /^[A-Za-z0-9/_-]{1,400}$/.test(input.storageObjectKey.slice(prefix.length))
+    && /^[A-Za-z0-9._/-]{1,400}$/.test(input.storageObjectKey.slice(prefix.length))
     && !input.storageObjectKey.includes("..");
   return /^[A-Za-z0-9_-]{1,128}$/.test(input.accountId)
     && keyIsSafe
