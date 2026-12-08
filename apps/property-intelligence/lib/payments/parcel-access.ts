@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { authenticateCustomerSession } from "@/lib/auth/customer-session";
 
 export type ParcelAccessResult =
-  | { outcome: "ENTITLED"; parcelId: string; entitlementId: string; purchaseOrderId: string }
+  | { outcome: "ENTITLED"; accountId: string; parcelId: string; entitlementId: string; purchaseOrderId: string }
   | { outcome: "AUTHENTICATION_REQUIRED" | "INVALID_REQUEST" | "ACCESS_DENIED" };
 
 /**
@@ -45,6 +45,7 @@ export async function authorizeParcelAccessByPurchase(
   if (!entitlement) return { outcome: "ACCESS_DENIED" };
   return {
     outcome: "ENTITLED",
+    accountId: customer.accountId,
     parcelId: entitlement.parcelId,
     entitlementId: entitlement.id,
     purchaseOrderId: entitlement.purchaseOrderId
