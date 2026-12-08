@@ -101,7 +101,10 @@ export async function reviewExtractedField(
   deps: { authorizeReviewer: AuthorizeReviewer; decrypt: DecryptValue; encrypt: EncryptValue },
   now = new Date()
 ): Promise<ReviewFieldResult> {
-  const reviewer = await deps.authorizeReviewer(input.reviewerSessionToken);
+  let reviewer: Reviewer | null = null;
+  try { reviewer = await deps.authorizeReviewer(input.reviewerSessionToken); } catch {
+    return { outcome: "REVIEWER_AUTH_REQUIRED" };
+  }
   if (!validReviewer(reviewer)) return { outcome: "REVIEWER_AUTH_REQUIRED" };
   if (!input.fieldId || input.fieldId.length > 128
       || !["ACCEPT", "CORRECT", "REJECT"].includes(input.action)) return { outcome: "FIELD_NOT_REVIEWABLE" };
