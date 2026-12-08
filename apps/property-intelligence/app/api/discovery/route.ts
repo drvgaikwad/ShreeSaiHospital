@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createNameMatchToken, normalizeGeographyName } from "@/lib/discovery/name-normalization";
 
@@ -162,23 +163,32 @@ export async function POST(request: NextRequest) {
         orderBy: { createdAt: "desc" },
         take: 50
       });
+      // Deduplicate candidate parcels internally, then return only a coarse locality teaser.
+      // Never expose the matched person's parcel link, parcel ID, survey number, ULPIN,
+      // party role, or source-record identifier in the unpaid name-search response.
+      const seenParcels = new Set<string>();
+      const candidates = links.filter(link => {
+        if (seenParcels.has(link.parcelId)) return false;
+        seenParcels.add(link.parcelId);
+        return true;
+      });
       return NextResponse.json({
-        status: links.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
-        message: links.length
-          ? "An exact normalised-name token matched indexed records in this locality. This does not establish identity, ownership, or title."
+        status: candidates.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
+        message: candidates.length
+          ? "Possible parcel candidates were found in this locality. Parcel identifiers and record-party associations are withheld until the customer unlocks the relevant record. A name match does not establish identity, ownership, or title."
           : "No exact name-token matches were found in approved, indexed sources for this locality. Variants and unindexed records may be absent.",
-        results: links.map((link) => ({
-          sourceRecord: {
-            recordId: link.sourceRecord.id,
-            recordType: link.sourceRecord.recordType,
-            recordStatus: link.sourceRecord.status,
-            publishedAt: link.sourceRecord.sourcePublishedAt,
-            retrievedAt: link.sourceRecord.retrievedAt,
-            contentHash: link.sourceRecord.contentHash,
-            source: link.sourceRecord.sourceRegistry.name,
-            sourceUrl: link.sourceRecord.sourceRegistry.officialUrl,
-            accessMethod: link.sourceRecord.sourceRegistry.accessMethod,
-            parcel: link.sourceRecord.parcel
+        results: candidates.map((link, index) => ({
+          recordId: randomUUID(),
+          recordType: "Potential parcel candidate",
+          teaser: true,
+          candidateNumber: index + 1,
+          parcel: {
+            village: {
+              name: link.sourceRecord.parcel?.village?.name,
+              taluka: { name: link.sourceRecord.parcel?.village?.taluka?.name,
+                district: { name: link.sourceRecord.parcel?.village?.taluka?.district?.name,
+                  state: { name: link.sourceRecord.parcel?.village?.taluka?.district?.state?.name } } }
+            }
           }
         }))
       });
