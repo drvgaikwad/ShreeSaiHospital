@@ -8,7 +8,6 @@ const CONCURRENCY = 3;
 
 type Raw = Record<string, unknown>;
 type Place = { code: string; nameEnglish: string; nameLocal?: string };
-type District = Place & { talukas: Array<Place & { villages: Place[] }> };
 
 function str(value: unknown, field: string): string {
   if (typeof value !== "string" && typeof value !== "number") throw new Error(`Invalid ${field}`);
@@ -31,8 +30,10 @@ async function postJson(path: string, params: Record<string, string> = {}): Prom
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength > MAX_RESPONSE_BYTES) throw new Error(`${path} exceeded response-size limit`);
-  const body = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
-  return array(body, path);
+  return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+}
+async function postList(path: string, params: Record<string, string> = {}): Promise<Raw[]> {
+  return array(await postJson(path, params), path);
 }
 function place(row: Raw, codeKey: string, englishKey: string, localKey: string): Place {
   return {
@@ -68,7 +69,8 @@ async function main() {
   if (districtRows.length !== 36) {
     throw new Error(`Expected 36 Maharashtra districts from the documented master; received ${districtRows.length}. Review before using this snapshot.`);
   }
-  const stateRows = await post("GetState");
+  const stateBody = await postJson("GetState");
+  const stateRows = Array.isArray(stateBody) ? stateBody as Raw[] : [stateBody as Raw];
   const stateRow = stateRows.find(row => String(row.statecode) === "27");
   if (!stateRow) throw new Error("Maharashtra state code 27 was not returned.");
   const state = place(stateRow, "statecode", "statenameenglish", "statelocalname");
