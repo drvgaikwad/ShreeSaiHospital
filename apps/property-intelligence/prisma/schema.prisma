@@ -173,6 +173,7 @@ model PropertyParcel {
   surveyNumber String @db.VarChar(100)
   subDivision String @default("") @db.VarChar(100)
   parcelType String? @db.VarChar(50)
+  ulpin String? @unique @db.VarChar(40)
   village Village @relation(fields: [villageId], references: [id])
   partyLinks ParcelPersonLink[]
   sourceRecords SourceRecord[]
