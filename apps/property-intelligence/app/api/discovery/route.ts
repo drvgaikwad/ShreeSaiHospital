@@ -135,19 +135,10 @@ export async function POST(request: NextRequest) {
         status: records.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
         message: records.length ? "These are indexed registration-record matches. Index II is a registration index/summary, not the full registered instrument or a title determination." : "No matching Index II or registered-instrument records were found in approved, indexed sources. This does not mean that no registration record exists.",
         results: records.map((r) => ({
-          recordId: r.id, recordType: r.recordType, recordStatus: r.status,
-          source: r.sourceRegistry.name, sourceUrl: r.sourceRegistry.officialUrl,
-          accessMethod: r.sourceRegistry.accessMethod, publishedAt: r.sourcePublishedAt,
-          retrievedAt: r.retrievedAt, contentHash: r.contentHash, parcel: r.parcel,
-          registration: r.registrationDetail ? {
-            indexType: r.registrationDetail.indexType, registrationNumber: r.registrationDetail.registrationNumber,
-            documentNumber: r.registrationDetail.documentNumber, registrationYear: r.registrationDetail.registrationYear,
-            subRegistrarOffice: r.registrationDetail.subRegistrarOffice, instrumentType: r.registrationDetail.instrumentType,
-            executionDate: r.registrationDetail.executionDate, registrationDate: r.registrationDetail.registrationDate,
-            considerationAmount: r.registrationDetail.considerationAmount?.toString() ?? null,
-            marketValue: r.registrationDetail.marketValue?.toString() ?? null, currency: r.registrationDetail.currency,
-            documentAvailability: r.registrationDetail.documentAvailability
-          } : null,
+          recordType: "Index II / registered instrument",
+          source: r.sourceRegistry.name,
+          retrievedAt: r.retrievedAt,
+          teaser: true
         }))
       });
     }
