@@ -177,3 +177,35 @@ IMPORT_OPERATOR_ID="approved-operator-id" npm run db:import-parcel-geometry -- /
 ```
 
 This command is an ingestion capability only. No Mahabhunakasha scraping, bulk export, map-tile extraction or live geometry feed is enabled. Before loading any geometry, obtain the relevant dataset/API specification and written reuse permission, confirm coordinate reference system and positional accuracy, and map the source's plot identifiers to the internal parcel IDs using an auditable crosswalk. A map outline is an informational spatial representation, not a cadastral demarcation, survey or proof of title. The current JSONB model is a safe provenance-first foundation; a PostGIS spatial index can be introduced after the approved data source and production database extension support are confirmed.
+
+## Reviewed legacy geography-code crosswalks
+
+The Common Village Master guide documents separate ePCIS, eFerfar and Census 2011 code services. These codes are not interchangeable with LGD identifiers. The importer therefore stores each source namespace independently (`MH_EPCIS`, `MH_EFERFAR`, `CENSUS_2011`) and never overwrites the canonical LGD code.
+
+Use `db:import-geography-crosswalk` only with a reviewed JSON crosswalk and a separately approved `GEOGRAPHY_CROSSWALK` source-registry entry. Each row must explicitly be either `APPROVED_MATCH` with a verified internal target ID and review method, or `UNRESOLVED` with no target ID. No fuzzy or name-only automatic matching is performed. Unresolved codes remain searchable/auditable as source codes but are not attached to a district, taluka or village.
+
+```bash
+cd apps/property-intelligence
+IMPORT_OPERATOR_ID="approved-operator-id" npm run db:import-geography-crosswalk -- /secure/path/reviewed-crosswalk.json
+```
+
+Required JSON shape:
+
+```json
+{
+  "sourceSystem": "MH_EPCIS",
+  "sourceRegistryId": "approved-source-registry-id",
+  "accessMethod": "OFFICIAL_API",
+  "retrievedAt": "2026-12-08T00:00:00.000Z",
+  "stateCode": "27",
+  "districtCode": "466",
+  "rows": [
+    { "entityType": "TALUKA", "code": "legacy-code", "decision": "APPROVED_MATCH", "targetId": "internal-taluka-id", "matchMethod": "OFFICIAL_CROSSWALK", "reviewedBy": "reviewer-id", "reviewNote": "Verified against department crosswalk" },
+    { "entityType": "VILLAGE", "code": "ambiguous-code", "decision": "UNRESOLVED", "reviewedBy": "reviewer-id", "reviewNote": "Multiple candidate villages; manual resolution required" }
+  ]
+}
+```
+
+Supported `matchMethod` values are `EXACT_CODE_AND_PARENT`, `EXACT_NAME_AND_PARENT`, `MANUAL_DOCUMENT_REVIEW`, and `OFFICIAL_CROSSWALK`. The importer validates the target entity type, its state and district ancestry, source registry approval, source namespace, duplicate codes in a file, and records approved/unresolved counts on the geography import batch. The sample IDs and codes above are illustrative only; do not import them.
+
+Do not populate this crosswalk from a guessed endpoint or from name similarity alone. First obtain the current department service response format and written access/reuse terms. Where a legacy code cannot be matched uniquely and evidentially, leave it unresolved.
