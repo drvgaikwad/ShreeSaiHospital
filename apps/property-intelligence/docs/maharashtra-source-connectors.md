@@ -54,6 +54,60 @@ Official Maharashtra GR: https://gr.maharashtra.gov.in/Site/Upload/Government%20
 
 The identifier is useful for linking parcel records across systems, but it is not a replacement for village, survey/Gat number, subdivision, cadastral geometry, or the source record. A parcel should be assigned an identifier only when the issuing government source confirms the association.
 
+## Maharashtra Common Village Master — geography hierarchy
+
+Official portal: https://mahavillages.mahabhumi.gov.in/
+
+Official technical guide (10 October 2022): https://mahavillages.mahabhumi.gov.in/pdf/LGD%20WebServices.pdf
+
+The portal describes the Common Village Master as the updated Maharashtra directory of LGD districts, talukas, villages and local bodies, mapped to codes used by land-record and registration computerisation projects. Its current public page reports 36 districts, 358 talukas and 44,929 villages. Treat these as portal-reported counts, not a substitute for validating a dated downloaded snapshot.
+
+The technical guide documents POST endpoints for:
+- `GetState`
+- `GetAllDistricts`
+- `GetAllTalukas`
+- `GetAllVillages`
+- `GetTalukasOfDistrict` with `distcode`
+- `GetVillagesOfDistrict` with `distcode`
+- `GetVillagesOfDistrictAndTaluka` with `distcode` and `talukacode`
+- `epcisService` for the ePCIS-specific taluka/village codes
+- `eferfarService` for eFerfar-specific taluka/village codes
+- `c2011Service` for Census 2011 cross-reference codes
+
+The guide publishes the API host as a plain-HTTP IP address. This creates an integrity risk: responses can be intercepted or modified in transit. Therefore:
+- The fetch script is opt-in and requires `ALLOW_MH_MASTER_HTTP=true`.
+- It requires `IMPORT_OPERATOR_ID` and `MH_GEOGRAPHY_SOURCE_REGISTRY_ID`.
+- It writes district JSON snapshots only; it does not write to the database.
+- Snapshots must be reviewed and their source registry must be approved before using `db:import-geography`.
+- Do not send personal data or credentials to these endpoints.
+- Reconfirm the current endpoint, terms and permission with the department before production use.
+
+### Snapshot commands
+
+```bash
+cd apps/property-intelligence
+ALLOW_MH_MASTER_HTTP=true \
+IMPORT_OPERATOR_ID="approved-operator-id" \
+MH_GEOGRAPHY_SOURCE_REGISTRY_ID="approved-source-registry-id" \
+npm run db:fetch-maharashtra-geography -- ./data/maharashtra-geography-snapshots
+```
+
+The command creates one JSON snapshot per district. Review the files, then import an approved district snapshot using the existing command:
+
+```bash
+IMPORT_OPERATOR_ID="approved-operator-id" npm run db:import-geography -- ./data/maharashtra-geography-snapshots/district-466.json
+```
+
+The import command continues to enforce the source registry's enabled/terms-reviewed state and matching access method. Do not enable the registry merely to bypass review.
+
+### Geography lookup API
+
+`GET /api/geography/lookup?q=<name>&level=village` searches the already-imported alias index. Supported levels are `state`, `district`, `taluka`, and `village`. It returns administrative geography and matched language alias only; it does not return person-to-parcel links or claim parcel boundaries.
+
+### Identifier discipline
+
+The common master LGD code, ePCIS code, eFerfar code, Census 2011 code, village name and any land-record portal code are separate identifiers. Preserve the namespace and source for each. Never overwrite one system's code with another system's code just because the names match.
+
 ## Connector architecture and implementation status
 
 | Connector | Intended capability | Current status |
