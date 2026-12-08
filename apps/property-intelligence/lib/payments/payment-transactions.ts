@@ -251,7 +251,7 @@ export async function processVerifiedFullRefund(
       return { outcome: "REFUND_APPLIED", purchaseOrderId: order.id };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    return classifyTransactionError(db, error, notification.provider, notification.providerEventId);
+    return classifyTransactionError(db, error, notification.provider, notification.providerEventId, notification.payloadHash);
   }
 }
 
