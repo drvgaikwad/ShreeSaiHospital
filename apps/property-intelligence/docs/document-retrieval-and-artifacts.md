@@ -25,7 +25,7 @@ The schema stores private object-storage keys, not public URLs. Artifacts begin 
 5. Record checksum, source, timestamps and every state transition in an append-only audit trail.
 6. Apply retention/deletion rules and handle legal holds.
 
-No artifact is downloadable while QUARANTINED, SCANNED, REJECTED or DELETED. The AVAILABLE transition must require a successful scan and an audited operator/system decision.
+No artifact is downloadable while QUARANTINED, SCANNED, REJECTED or DELETED. A clean scan moves it only to SCANNED; an infected file moves to REJECTED; a scan error leaves it quarantined. The AVAILABLE transition requires both a clean scan and an explicit reviewed-and-approved decision. The current code implements the metadata guard and pure state policy, but does not yet connect a scanner or an approval workflow.
 
 ## Current implementation boundary
 This milestone adds the relational job, artifact and event models, plus the source-policy evaluator and job-creation service. It does not connect a government portal, create a storage bucket, receive file bytes, run OCR, or expose a download endpoint. All Maharashtra government sources remain marked as not connected until their permissions and technical access are confirmed.
