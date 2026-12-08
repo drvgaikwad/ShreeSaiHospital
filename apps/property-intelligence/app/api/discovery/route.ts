@@ -14,6 +14,7 @@ const clean = (value: unknown, max = 160) => typeof value === "string" ? value.t
 
 const parcelDetails = {
   select: {
+    id: true,
     surveyNumber: true,
     subDivision: true,
     ulpin: true,
