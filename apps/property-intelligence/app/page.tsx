@@ -195,7 +195,7 @@ export default function Home() {
         district: parsed.payload.district || selectedVillage.district,
         stateCode: parsed.payload.stateCode || selectedVillage.state?.code
       } : {})
-    } : undefined);
+    } : undefined;
 
     if (!parsed.payload) {
       const message = parsed.explanation || "I could not identify the search type.";
