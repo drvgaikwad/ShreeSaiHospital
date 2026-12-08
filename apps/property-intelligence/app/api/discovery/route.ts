@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNameMatchToken } from "@/lib/discovery/name-normalization";
+import { createNameMatchToken, normalizeGeographyName } from "@/lib/discovery/name-normalization";
 
 export const runtime = "nodejs";
 
@@ -53,10 +53,18 @@ export async function POST(request: NextRequest) {
     if (!village) return NextResponse.json({ error: "Village is required for this search." }, { status: 400 });
 
     const geography = {
-      name: { equals: village, mode: "insensitive" as const },
+      OR: [
+        { name: { equals: village, mode: "insensitive" as const } },
+        { aliases: { some: { normalizedName: normalizeGeographyName(village) } } }
+      ],
       taluka: {
         district: {
-          ...(district ? { name: { equals: district, mode: "insensitive" as const } } : {}),
+          ...(district ? {
+            OR: [
+              { name: { equals: district, mode: "insensitive" as const } },
+              { aliases: { some: { normalizedName: normalizeGeographyName(district) } } }
+            ]
+          } : {}),
           ...(stateCode ? { state: { code: stateCode } } : {})
         }
       }
