@@ -21,6 +21,7 @@ export type NormalizedImportRecord = {
   subDivision?: string;
   sourcePublishedAt?: string;
   sourceDocumentReference?: string;
+  registration?: { indexType?: string; registrationNumber?: string; documentNumber?: string; registrationYear?: number; subRegistrarOffice?: string; instrumentType?: string; executionDate?: string; registrationDate?: string; considerationAmount?: number; marketValue?: number; documentAvailability?: string; documentAccessReference?: string };
   parties: ImportParty[];
 };
 
@@ -108,6 +109,30 @@ export function validateImportBatch(input: unknown): ImportBatch {
       };
     });
     const sourcePublishedAt = text(row.sourcePublishedAt, 40);
+    let registration: NormalizedImportRecord["registration"];
+    if (row.registration !== undefined) {
+      if (!row.registration || typeof row.registration !== "object" || Array.isArray(row.registration)) throw new Error("Record " + (index + 1) + " registration must be an object.");
+      const reg = row.registration as Record<string, unknown>;
+      const dateField = (key: string) => { const value = text(reg[key], 40); if (value && Number.isNaN(Date.parse(value))) throw new Error("Record " + (index + 1) + " has invalid registration " + key + "."); return value || undefined; };
+      const numericField = (key: string) => { const value = reg[key]; if (value === undefined || value === null || value === "") return undefined; if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new Error("Record " + (index + 1) + " registration " + key + " must be a non-negative number."); return value; };
+      const registrationYear = reg.registrationYear === undefined ? undefined : Number(reg.registrationYear);
+      if (registrationYear !== undefined && (!Number.isInteger(registrationYear) || registrationYear < 1800 || registrationYear > 2200)) throw new Error("Record " + (index + 1) + " has an invalid registrationYear.");
+      registration = {
+        ...(text(reg.indexType, 40) ? { indexType: text(reg.indexType, 40) } : {}),
+        ...(text(reg.registrationNumber, 120) ? { registrationNumber: text(reg.registrationNumber, 120) } : {}),
+        ...(text(reg.documentNumber, 120) ? { documentNumber: text(reg.documentNumber, 120) } : {}),
+        ...(registrationYear ? { registrationYear } : {}),
+        ...(text(reg.subRegistrarOffice, 180) ? { subRegistrarOffice: text(reg.subRegistrarOffice, 180) } : {}),
+        ...(text(reg.instrumentType, 120) ? { instrumentType: text(reg.instrumentType, 120) } : {}),
+        ...(dateField("executionDate") ? { executionDate: dateField("executionDate") } : {}),
+        ...(dateField("registrationDate") ? { registrationDate: dateField("registrationDate") } : {}),
+        ...(numericField("considerationAmount") !== undefined ? { considerationAmount: numericField("considerationAmount") } : {}),
+        ...(numericField("marketValue") !== undefined ? { marketValue: numericField("marketValue") } : {}),
+        ...(text(reg.documentAvailability, 60) ? { documentAvailability: text(reg.documentAvailability, 60) } : {}),
+        ...(text(reg.documentAccessReference, 500) ? { documentAccessReference: text(reg.documentAccessReference, 500) } : {})
+      };
+    }
+    if (registration && !/index.?ii|registration|sale.?deed|conveyance|gift.?deed|mortgage|lease/i.test(recordType) && !registration.indexType) throw new Error("Record " + (index + 1) + " registration metadata requires a registration recordType or indexType.");
     if (sourcePublishedAt && Number.isNaN(Date.parse(sourcePublishedAt))) throw new Error(`Record ${index + 1} has an invalid sourcePublishedAt date.`);
     return {
       externalRecordKey, recordType, stateCode, district, taluka, village,
@@ -115,6 +140,7 @@ export function validateImportBatch(input: unknown): ImportBatch {
       ...(text(row.subDivision, 100) ? { subDivision: text(row.subDivision, 100) } : {}),
       ...(sourcePublishedAt ? { sourcePublishedAt } : {}),
       ...(text(row.sourceDocumentReference, 500) ? { sourceDocumentReference: text(row.sourceDocumentReference, 500) } : {}),
+      ...(registration ? { registration } : {}),
       parties
     };
   });
