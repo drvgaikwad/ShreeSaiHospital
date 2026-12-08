@@ -7,10 +7,10 @@ This increment adds a database-backed OCR job queue and a safe post-OCR processi
 - OCR jobs are created only for the signed-in customer's own artifact.
 - The artifact must already be malware-clean and in SCANNED or AVAILABLE state. Quarantined, rejected and unscanned files cannot enter OCR.
 - A customer-scoped idempotency key prevents duplicate requests on retries.
-- Worker claiming uses a compare-and-set update from QUEUED to PROCESSING.
+- Worker claiming uses a compare-and-set update from QUEUED to PROCESSING; failures store only a bounded machine error code.
 - The worker completion service classifies common Maharashtra record types (7/12, 8A, property card, Index II, sale deed, mutation and encumbrance/search report).
 - It extracts candidate ULPIN, survey/Gat/plot number, registration/document number and dates from page-numbered OCR text.
-- Candidate values and their evidence excerpts are encrypted before persistence. The OCR service accepts an encryption adapter; it does not store raw OCR page text.
+- OCR input is bounded to 500 pages, 200,000 characters per page and 5 million characters total; duplicate/invalid page numbers are rejected.\n- Candidate values and their evidence excerpts are encrypted before persistence; the encryption adapter output is checked against database field limits. The OCR service accepts an encryption adapter; it does not store raw OCR page text.
 - The job ends in NEEDS_REVIEW, not COMPLETED. Candidates remain PENDING until a future authorised reviewer workflow accepts, corrects or rejects them.
 - Field validation checks bounded lengths, page numbers, confidence ranges, identifier shape and calendar-valid dates.
 
