@@ -38,15 +38,6 @@ export async function registerQuarantinedArtifact(
       || !/^[A-Za-z0-9._-]{1,80}$/.test(input.encryptionKeyVersion ?? "")) {
     return { outcome: "INVALID_ARTIFACT" };
   }
-  const access = await authorizeParcelAccessByPurchase(db, {
-    sessionToken: input.sessionToken,
-    purchaseOrderId: (await db.documentRetrievalJob.findUnique({
-      where: { id: input.retrievalJobId }, select: { purchaseOrderId: true }
-    }))?.purchaseOrderId ?? ""
-  }, now);
-  if (access.outcome === "AUTHENTICATION_REQUIRED") return { outcome: "AUTHENTICATION_REQUIRED" };
-  if (access.outcome !== "ENTITLED") return { outcome: "ACCESS_DENIED" };
-
   const job = await db.documentRetrievalJob.findUnique({
     where: { id: input.retrievalJobId },
     select: {
@@ -55,11 +46,15 @@ export async function registerQuarantinedArtifact(
       sourceRegistry: { select: { enabled: true, termsReviewed: true } }
     }
   });
-  if (!job || job.accountId === "" || job.accountId !== (await db.customerSession.findFirst({
-    where: { tokenHash: { not: "" }, revokedAt: null, expiresAt: { gt: now }, accountId: job.accountId },
-    select: { accountId: true }
-  }))?.accountId) return { outcome: "JOB_NOT_FOUND" };
-  if (job.parcelId !== access.parcelId || job.purchaseOrderId === "") return { outcome: "ACCESS_DENIED" };
+  if (!job) return { outcome: "JOB_NOT_FOUND" };
+
+  const access = await authorizeParcelAccessByPurchase(db, {
+    sessionToken: input.sessionToken,
+    purchaseOrderId: job.purchaseOrderId
+  }, now);
+  if (access.outcome === "AUTHENTICATION_REQUIRED") return { outcome: "AUTHENTICATION_REQUIRED" };
+  if (access.outcome !== "ENTITLED") return { outcome: "ACCESS_DENIED" };
+  if (job.accountId !== access.accountId || job.parcelId !== access.parcelId) return { outcome: "ACCESS_DENIED" };
   if (job.status !== "IN_PROGRESS") return { outcome: "JOB_NOT_IN_PROGRESS" };
   if (!job.sourceRegistry.enabled || !job.sourceRegistry.termsReviewed) return { outcome: "SOURCE_NOT_APPROVED" };
 
