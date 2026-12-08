@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { Prisma, SourceAccessMethod, SourceRecordStatus } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { assertSourceEligible } from "../lib/discovery/source-policy";
-import { createNameMatchToken } from "../lib/discovery/name-normalization";
+import { createNameMatchToken, detectNameScript } from "../lib/discovery/name-normalization";
 import { encryptSearchPayload } from "../lib/search-encryption";
 import {
   MAX_IMPORT_BYTES,
@@ -148,6 +148,22 @@ async function main() {
                 : null
             }
           });
+          for (const variant of party.nameVariants ?? []) {
+            const variantToken = createNameMatchToken(variant.name);
+            if (variantToken === person.nameToken) continue;
+            await tx.personNameVariant.upsert({
+              where: { personId_nameToken: { personId: person.id, nameToken: variantToken } },
+              create: {
+                personId: person.id,
+                sourceRecordId: sourceRecord.id,
+                nameEnc: encryptedEnvelope(variant.name),
+                nameToken: variantToken,
+                language: variant.language,
+                script: detectNameScript(variant.name)
+              },
+              update: {}
+            });
+          }
         }
       }
       importedCount++;

@@ -20,7 +20,8 @@
         {
           "name": "NAME_EXACTLY_AS_PRINTED",
           "role": "RECORDED_HOLDER",
-          "roleAsRecorded": "7/12 wording exactly as printed"
+          "roleAsRecorded": "7/12 wording exactly as printed",
+          "nameVariants": [{ "name": "NAME IN MARATHI EXACTLY AS PRINTED", "language": "mr" }]
         }
       ]
     }

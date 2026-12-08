@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
       const nameToken = createNameMatchToken(name);
       const links = await prisma.parcelPersonLink.findMany({
         where: {
-          person: { nameToken },
+          person: { OR: [{ nameToken }, { nameVariants: { some: { nameToken } } }] },
           sourceRecord: {
             sourceRegistry: { enabled: true, termsReviewed: true },
             parcel: { village: geography }

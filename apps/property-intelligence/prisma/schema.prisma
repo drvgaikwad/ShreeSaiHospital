@@ -184,6 +184,7 @@ model PersonEntity {
   primaryNameEnc String @db.Text
   nameToken String @db.VarChar(128)
   partyLinks ParcelPersonLink[]
+  nameVariants PersonNameVariant[]
   createdAt DateTime @default(now())
   @@index([nameToken])
 }
@@ -264,10 +265,26 @@ model SourceRecord {
   importBatch ImportBatch? @relation(fields: [importBatchId], references: [id])
   parcel PropertyParcel? @relation(fields: [parcelId], references: [id])
   partyLinks ParcelPersonLink[]
+  nameVariants PersonNameVariant[]
   @@unique([sourceRegistryId, externalRecordKey, contentHash])
   @@index([parcelId, retrievedAt])
   @@index([recordType, status])
   @@index([sourceRegistryId, externalRecordKey, retrievedAt])
+}
+model PersonNameVariant {
+  id String @id @default(cuid())
+  personId String
+  sourceRecordId String
+  nameEnc String @db.Text
+  nameToken String @db.VarChar(128)
+  language String? @db.VarChar(16)
+  script String @db.VarChar(24)
+  createdAt DateTime @default(now())
+  person PersonEntity @relation(fields: [personId], references: [id], onDelete: Cascade)
+  sourceRecord SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
+  @@unique([personId, nameToken])
+  @@index([nameToken])
+  @@index([sourceRecordId])
 }
 model DiscoveryRun {
   id String @id @default(cuid())

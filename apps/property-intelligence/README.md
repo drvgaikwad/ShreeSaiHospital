@@ -78,3 +78,7 @@ The loader does not fetch URLs or bypass CAPTCHA. Obtain current data through ap
 - English and Devanagari remain separate script-preserving aliases tied to one official geography code.
 - Normalisation handles Unicode compatibility, case, spacing and Devanagari digits.
 - It does not transliterate, use phonetic approximation, or merge person identities.
+
+
+## Source-backed person name variants
+If an approved source explicitly prints the same party name in multiple scripts or languages, include those exact spellings in `parties[].nameVariants` with a language code. Each variant is encrypted, indexed with a keyed HMAC token, and tied to the source record. Discovery checks the primary spelling and recorded variants. It never guesses transliterations or merges two person entities because their names resemble one another.

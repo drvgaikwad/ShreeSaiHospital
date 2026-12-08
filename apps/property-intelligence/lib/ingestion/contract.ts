@@ -5,6 +5,7 @@ export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
 export type ImportParty = {
   name: string;
+  nameVariants?: Array<{ name: string; language: string }>;
   role: "RECORDED_HOLDER" | "CO_HOLDER" | "PURCHASER" | "SELLER" | "APPLICANT" | "MORTGAGOR" | "MORTGAGEE" | "TENANT" | "OTHER";
   roleAsRecorded?: string;
 };
@@ -90,7 +91,21 @@ export function validateImportBatch(input: unknown): ImportBatch {
       const name = text(p.name, 180);
       const role = text(p.role, 40) as ImportParty["role"];
       if (!name || !roles.has(role)) throw new Error(`Record ${index + 1}, party ${partyIndex + 1} requires a name and supported role.`);
-      return { name, role, ...(text(p.roleAsRecorded, 120) ? { roleAsRecorded: text(p.roleAsRecorded, 120) } : {}) };
+      const variantsRaw = p.nameVariants === undefined ? [] : p.nameVariants;
+      if (!Array.isArray(variantsRaw) || variantsRaw.length > 10) throw new Error("Party nameVariants must contain at most 10 entries.");
+      const nameVariants = variantsRaw.map((variant) => {
+        if (!variant || typeof variant !== "object" || Array.isArray(variant)) throw new Error("Invalid party name variant.");
+        const v = variant as Record<string, unknown>;
+        const variantName = text(v.name, 180);
+        const language = text(v.language, 16).toLowerCase();
+        if (!variantName || !language) throw new Error("Each name variant requires a name and language code.");
+        return { name: variantName, language };
+      });
+      return {
+        name, role,
+        ...(nameVariants.length ? { nameVariants } : {}),
+        ...(text(p.roleAsRecorded, 120) ? { roleAsRecorded: text(p.roleAsRecorded, 120) } : {})
+      };
     });
     const sourcePublishedAt = text(row.sourcePublishedAt, 40);
     if (sourcePublishedAt && Number.isNaN(Date.parse(sourcePublishedAt))) throw new Error(`Record ${index + 1} has an invalid sourcePublishedAt date.`);
