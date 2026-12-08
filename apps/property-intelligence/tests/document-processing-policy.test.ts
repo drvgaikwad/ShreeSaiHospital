@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canTransitionOcrJob,
+  isBoundedOcrPageSet,
   classifyPropertyDocument,
   nextFieldReviewStatus,
   validateExtractedField
@@ -52,4 +53,11 @@ test("review decisions map to explicit audit states", () => {
   assert.equal(nextFieldReviewStatus("ACCEPT"), "ACCEPTED");
   assert.equal(nextFieldReviewStatus("CORRECT"), "CORRECTED");
   assert.equal(nextFieldReviewStatus("REJECT"), "REJECTED");
+});
+
+test("OCR page input is bounded and rejects duplicate or oversized pages", () => {
+  assert.equal(isBoundedOcrPageSet([{ pageNumber: 1, text: "short page" }]), true);
+  assert.equal(isBoundedOcrPageSet([{ pageNumber: 1, text: "one" }, { pageNumber: 1, text: "duplicate" }]), false);
+  assert.equal(isBoundedOcrPageSet([{ pageNumber: 1, text: "x".repeat(200_001) }]), false);
+  assert.equal(isBoundedOcrPageSet(Array.from({ length: 501 }, (_, i) => ({ pageNumber: i + 1, text: "" }))), false);
 });
