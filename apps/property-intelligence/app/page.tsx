@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 
 type Workspace = "map" | "chat";
+type GeographyLevel = "district" | "taluka" | "village";
+type GeographyResult = { id: string; level: GeographyLevel; name: string; code?: string | null; district?: string; taluka?: string; state?: { name?: string; code?: string }; matchedAlias?: string; language?: string };
 type SearchKind = "person" | "parcel" | "document" | "registration" | "question" | "unknown";
 type ParcelInfo = {
   surveyNumber?: string;
@@ -121,6 +123,12 @@ export default function Home() {
   const [mapZoom, setMapZoom] = useState(1);
   const [selectedRecordId, setSelectedRecordId] = useState("");
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
+  const [geoQuery, setGeoQuery] = useState("");
+  const [geoLevel, setGeoLevel] = useState<GeographyLevel>("village");
+  const [geoResults, setGeoResults] = useState<GeographyResult[]>([]);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [geoError, setGeoError] = useState("");
+  const [selectedGeography, setSelectedGeography] = useState<GeographyResult | null>(null);
 
   const selectedRecord = result?.results?.find((record, index) =>
     (record.sourceRecord?.recordId || record.recordId || String(index)) === selectedRecordId
@@ -143,6 +151,26 @@ export default function Home() {
   }, [hints]);
 
   const currentHint = hints[hintIndex % hints.length];
+
+  async function searchGeography(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = geoQuery.trim();
+    if (value.length < 2 || geoBusy) return;
+    setGeoBusy(true);
+    setGeoError("");
+    setGeoResults([]);
+    try {
+      const response = await fetch(`/api/geography/lookup?q=${encodeURIComponent(value)}&level=${geoLevel}`);
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Location lookup failed.");
+      setGeoResults((body.results || []) as GeographyResult[]);
+      if (!body.results?.length) setGeoError("No matching location in the imported geography index. The official master has not yet been loaded.");
+    } catch (error) {
+      setGeoError(error instanceof Error ? error.message : "Location lookup is unavailable.");
+    } finally {
+      setGeoBusy(false);
+    }
+  }
 
   function addAssistantMessage(text: string, suggestions: string[] = contextualQuestions) {
     setMessages((items) => [...items, { id: Date.now(), role: "assistant", text, suggestions }]);
@@ -274,6 +302,23 @@ export default function Home() {
       <div className={workspace === "map" ? "main-workspace map-workspace" : "main-workspace chat-workspace"}>
         <section className="map-panel" aria-label="Property map">
           <div className="map-topline"><div><b>Explore land parcels</b><span>Search a location or select a map area</span></div><button type="button" aria-label="Locate map" className="map-tool" onClick={() => setStatusText("Map positioning is illustrative until a live map and approved parcel-geometry source are connected.")}><LocateFixed size={18} /></button></div>
+          <form className="geo-search" onSubmit={searchGeography}>
+            <div className="geo-search-row">
+              <Search size={17} />
+              <input aria-label="Find district, taluka or village" value={geoQuery} onChange={(event) => setGeoQuery(event.target.value)} placeholder="Find a district, taluka or village" />
+              <select aria-label="Location level" value={geoLevel} onChange={(event) => setGeoLevel(event.target.value as GeographyLevel)}>
+                <option value="village">Village</option><option value="taluka">Taluka</option><option value="district">District</option>
+              </select>
+              <button type="submit" disabled={geoBusy || geoQuery.trim().length < 2}>{geoBusy ? "…" : "Find"}</button>
+            </div>
+            {geoError && <p className="geo-feedback" role="status">{geoError}</p>}
+            {geoResults.length > 0 && <div className="geo-results" role="listbox" aria-label="Location matches">
+              {geoResults.map((item) => <button key={item.id} type="button" role="option" aria-selected={selectedGeography?.id === item.id} onClick={() => { setSelectedGeography(item); setGeoResults([]); setGeoError(""); }}>
+                <span><b>{item.name}</b><small>{[item.taluka, item.district, item.state?.name].filter(Boolean).join(" · ") || item.level}</small></span><ChevronRight size={15} />
+              </button>)}
+            </div>}
+            {selectedGeography && <div className="geo-selected"><MapPin size={15} /><span><b>{selectedGeography.name}</b><small>{[selectedGeography.taluka, selectedGeography.district, selectedGeography.state?.name].filter(Boolean).join(" · ") || selectedGeography.level}</small></span><button type="button" onClick={() => setSelectedGeography(null)} aria-label="Clear selected location"><X size={15} /></button></div>}
+          </form>
           <div className="map-canvas">
             <div className="map-grid-lines" />
             <svg className="parcel-art" style={{ transform: `scale(${mapZoom})` }} viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" aria-label="Illustrative parcel boundary canvas">
