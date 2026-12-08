@@ -215,3 +215,14 @@ Do not populate this crosswalk from a guessed endpoint or from name similarity a
 Person-name discovery responses are locality-only teasers. The API deduplicates candidate parcels internally and returns an opaque per-response candidate reference plus village/taluka/district/state labels. It does not return the matched person's parcel association, internal parcel ID, survey/Gat number, ULPIN, party role, source-record ID, or source document reference in the unpaid response. The client similarly presents a candidate-area preview and does not display parcel identifiers before unlock.
 
 This is a product access boundary, not a claim that a name match is a verified identity or ownership fact. The current map canvas is still illustrative; actual candidate map markers require an approved geometry source and reviewed parcel geometry before coordinates or boundaries can be shown.
+
+
+## Map workspace: geography lookup and pre-purchase response boundary
+
+- The map workspace includes a district/taluka/village lookup control backed by `GET /api/geography/lookup`. Selecting a match records the administrative locality in the interface; it does not claim to locate a parcel or move the map to a coordinate.
+- The lookup reads the imported, provenance-backed geography alias master. If the master has not been imported, the UI reports that no match is available in the imported index; it does not fabricate a result or silently substitute a web search.
+- The map canvas remains explicitly illustrative. No parcel markers or boundaries are drawn from a locality name, a person-name match, or a guessed coordinate.
+- Unpaid exact-parcel discovery now returns only locality hierarchy, an opaque response identifier, and the number of indexed records available. It does not return parcel database IDs, survey/Gat number, ULPIN, source registry identity, source-record ID, document reference, or record-party association.
+- Person-name discovery remains a separate locality-only teaser path. The two teaser helpers are covered by tests that assert sensitive parcel and source identifiers are absent from serialized responses.
+- The paid-unlock and entitlement service is not implemented yet. These responses are privacy-safe previews, not a payment integration; do not expose full source records or geometry through another route until server-side identity, payment, and entitlement checks exist.
+- Parcel geometry remains unavailable until an approved geometry source is imported and independently verified. Even then, only verified geometry with an enabled, terms-reviewed source registry may be considered for display; geometry is not a legal demarcation or title proof.
