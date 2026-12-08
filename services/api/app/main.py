@@ -7,7 +7,7 @@ from app.routes.facts import router as facts_router
 from app.routes.properties import router as properties_router
 from app.routes.identity import router as identity_router
 
-app = FastAPI(title="India Property Intelligence API", version="0.6.0", description="Evidence-led property research API. Search results identify records; they do not by themselves establish legal ownership.")
+app = FastAPI(title="India Property Intelligence API", version="0.7.0", description="Evidence-led property research API. Search results identify records; they do not by themselves establish legal ownership.")
 cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type"])
 
@@ -26,6 +26,7 @@ def capabilities():
         {"name":"structured_fact_extraction","status":"enabled_for_local_development" if extraction else "disabled","note":"Labelled-field candidates are page-linked and require human review; they are not title determinations."},
         {"name":"fact_review_workspace","status":"development_ui","note":"Web review interface; reviewer authentication is not yet implemented."},
         {"name":"property_identity","status":"available_when_database_migrations_applied","note":"Jurisdiction-scoped identifiers, source-linked identity references and read-only identity endpoint."},
+        {"name":"property_dossier","status":"available_when_database_migrations_applied","note":"Combined identity, source documents, extracted candidates and historical event workspace."},
         {"name":"ownership_timeline","status":"available_when_database_migrations_applied","note":"Append-only historical event timeline with source-page references and named participant roles; not a title determination."}
     ]
 
