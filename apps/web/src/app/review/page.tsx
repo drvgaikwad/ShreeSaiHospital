@@ -18,8 +18,8 @@ export default function ReviewPage(){
  if(!responses[0].ok)throw new Error("Facts request failed ("+responses[0].status+"): "+await responses[0].text());
  if(!responses[1].ok)throw new Error("Pages request failed ("+responses[1].status+"): "+await responses[1].text());
  const fs:Fact[]=await responses[0].json();const ps:Page[]=await responses[1].json();setFacts(fs);setPages(ps);
- if(ps.length&&!ps.some(p=>p.page_number===pageNo))setPageNo(ps[0].page_number);
- }catch(e){setError(e instanceof Error?e.message:"Unable to load review data. Check API address and server.");}finally{setBusy(false);}},[pageNo]);
+ if(ps.length)setPageNo(current=>ps.some(p=>p.page_number===current)?current:ps[0].page_number);
+ }catch(e){setError(e instanceof Error?e.message:"Unable to load review data. Check API address and server.");}finally{setBusy(false);}},[]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("document");if(id){setDoc(id);void load(id,"pending");}},[load]);
  const selected=useMemo(()=>pages.find(p=>p.page_number===pageNo),[pages,pageNo]);
  const visible=useMemo(()=>facts.filter(f=>f.page_number===pageNo),[facts,pageNo]);
