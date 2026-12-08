@@ -1,5 +1,4 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { authenticateCustomerSession } from "@/lib/auth/customer-session";
 import { authorizeParcelAccessByPurchase } from "@/lib/payments/parcel-access";
 import { evaluateRetrievalSourcePolicy } from "./retrieval-source-policy";
 
@@ -31,19 +30,16 @@ export async function createDocumentRetrievalJob(
       || !/^[A-Za-z0-9_-]{16,128}$/.test(input.idempotencyKey ?? "")) {
     return { outcome: "INVALID_REQUEST" };
   }
-  const customer = await authenticateCustomerSession(db, input.sessionToken, now);
-  if (!customer) return { outcome: "AUTHENTICATION_REQUIRED" };
-
   const access = await authorizeParcelAccessByPurchase(db, {
     sessionToken: input.sessionToken,
     purchaseOrderId: input.purchaseOrderId
   }, now);
-  if (access.outcome !== "ENTITLED") {
-    return { outcome: access.outcome === "AUTHENTICATION_REQUIRED" ? "AUTHENTICATION_REQUIRED" : "ACCESS_DENIED" };
-  }
+  if (access.outcome === "AUTHENTICATION_REQUIRED") return { outcome: "AUTHENTICATION_REQUIRED" };
+  if (access.outcome !== "ENTITLED") return { outcome: "ACCESS_DENIED" };
+  const accountId = access.accountId;
 
   const existing = await db.documentRetrievalJob.findUnique({
-    where: { accountId_idempotencyKey: { accountId: customer.accountId, idempotencyKey: input.idempotencyKey } },
+    where: { accountId_idempotencyKey: { accountId: accountId, idempotencyKey: input.idempotencyKey } },
     select: {
       id: true, purchaseOrderId: true, parcelId: true, sourceRegistryId: true,
       requestedRecordType: true, authorizationReference: true, status: true
@@ -88,7 +84,7 @@ export async function createDocumentRetrievalJob(
     const job = await db.$transaction(async tx => {
       const created = await tx.documentRetrievalJob.create({
         data: {
-          accountId: customer.accountId,
+          accountId: accountId,
           parcelId: access.parcelId,
           purchaseOrderId: input.purchaseOrderId,
           sourceRegistryId: source.id,
@@ -116,7 +112,7 @@ export async function createDocumentRetrievalJob(
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const raced = await db.documentRetrievalJob.findUnique({
-        where: { accountId_idempotencyKey: { accountId: customer.accountId, idempotencyKey: input.idempotencyKey } },
+        where: { accountId_idempotencyKey: { accountId: accountId, idempotencyKey: input.idempotencyKey } },
         select: { id: true, purchaseOrderId: true, parcelId: true, sourceRegistryId: true, requestedRecordType: true, authorizationReference: true, status: true }
       });
       if (raced && raced.purchaseOrderId === input.purchaseOrderId && raced.parcelId === access.parcelId
