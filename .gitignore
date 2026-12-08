@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.gradle/
+build/
+.venv/
+__pycache__/
+.env
+*.iml
+local.properties
+dist/
