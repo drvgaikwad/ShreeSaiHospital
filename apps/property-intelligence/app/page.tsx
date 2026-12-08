@@ -347,6 +347,7 @@ export default function Home() {
                   {source.registration?.registrationYear && <><dt>Registration year</dt><dd>{source.registration.registrationYear}</dd></>}
                   {source.registration?.subRegistrarOffice && <><dt>Sub-Registrar Office</dt><dd>{source.registration.subRegistrarOffice}</dd></>}
                   {source.registration?.instrumentType && <><dt>Instrument type</dt><dd>{source.registration.instrumentType}</dd></>}
+                  {source.recordedParties?.length ? <><dt>Recorded party roles</dt><dd>{source.recordedParties.map((party) => party.roleAsRecorded || party.role).filter(Boolean).join(", ")}</dd></> : null}
                   {source.registration?.registrationDate && <><dt>Registration date</dt><dd>{formatDate(source.registration.registrationDate)}</dd></>}
                   {source.registration?.executionDate && <><dt>Execution date</dt><dd>{formatDate(source.registration.executionDate)}</dd></>}
                   {source.registration?.considerationAmount && <><dt>Consideration (recorded)</dt><dd>{"₹" + Number(source.registration.considerationAmount).toLocaleString("en-IN")}</dd></>}
