@@ -37,6 +37,7 @@ def extract_document(
         SELECT id, object_key, checksum_sha256, mime_type
         FROM documents WHERE id = :document_id
     """), {"document_id": document_id}).mappings().first()
+    connection.commit()
     if row is None:
         raise HTTPException(status_code=404, detail="Document not found.")
 
@@ -113,6 +114,14 @@ def list_extracted_pages(
         JOIN document_extraction_jobs j ON j.id = p.extraction_job_id
         WHERE p.document_id = :document_id
           AND j.status = 'completed'
-        ORDER BY j.completed_at DESC, p.page_number
+          AND j.id = (
+              SELECT latest.id
+              FROM document_extraction_jobs latest
+              WHERE latest.document_id = p.document_id
+                AND latest.status = 'completed'
+              ORDER BY latest.completed_at DESC, latest.id DESC
+              LIMIT 1
+          )
+        ORDER BY p.page_number
     """), {"document_id": document_id}).mappings().all()
     return [dict(row) for row in rows]
