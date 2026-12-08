@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowUp, ChevronRight, CircleHelp, Clock3, Layers, LocateFixed,
-  Map as MapIcon, MapPin, MessageCircle, Plus, Search, Send, ShieldCheck, Sparkles, X
+  Map as MapIcon, MapPin, MessageCircle, Plus, Search, Send, ShieldCheck, Sparkles, X, FileSearch, FileText
 } from "lucide-react";
 
 type Workspace = "map" | "chat";
