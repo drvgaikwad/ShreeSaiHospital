@@ -122,7 +122,19 @@ export async function POST(request: NextRequest) {
           : "No exact name-token matches were found in approved, indexed sources for this locality. Variants and unindexed records may be absent.",
         results: links.map((link) => ({
           recordedPartyRole: link.role, roleAsRecorded: link.roleAsRecorded,
-          validFrom: link.validFrom, validTo: link.validTo, sourceRecord: link.sourceRecord
+          validFrom: link.validFrom, validTo: link.validTo,
+          sourceRecord: {
+            recordId: link.sourceRecord.id,
+            recordType: link.sourceRecord.recordType,
+            recordStatus: link.sourceRecord.status,
+            publishedAt: link.sourceRecord.sourcePublishedAt,
+            retrievedAt: link.sourceRecord.retrievedAt,
+            contentHash: link.sourceRecord.contentHash,
+            source: link.sourceRecord.sourceRegistry.name,
+            sourceUrl: link.sourceRecord.sourceRegistry.officialUrl,
+            accessMethod: link.sourceRecord.sourceRegistry.accessMethod,
+            parcel: link.sourceRecord.parcel
+          }
         }))
       });
     }
