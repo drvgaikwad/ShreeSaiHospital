@@ -22,7 +22,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://property:property@db:5432/property_intel
       ENABLE_DOCUMENT_UPLOADS: "true"
+      ENABLE_DOCUMENT_EXTRACTION: "true"
       DOCUMENT_STORAGE_DIR: /data/documents
+      OCR_LANGUAGES: eng+hin+mar
     ports:
       - "8000:8000"
     volumes:

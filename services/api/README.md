@@ -33,30 +33,34 @@ Address-text search:
 GET /v1/properties?q=Manpada%20Thane
 \`\`\`
 
-Optional filters include \`jurisdiction_code\`; result count is limited to 1–50. Search currently queries records already stored in the platform database. It does not connect to government portals and a search result is not proof of ownership.
+Search currently queries records already stored in the platform database. It does not connect to government portals and a search result is not proof of ownership.
 
 ## Customer document vault
 
-Local Docker Compose enables uploads for development. The API accepts PDF, JPEG, and PNG files up to 25 MB. It checks the file signature rather than trusting the extension or browser MIME header, calculates SHA-256 while streaming the upload, stores the bytes under a generated opaque object key, and records the customer-upload source and checksum in PostgreSQL.
+Local Docker Compose enables uploads for development. The API accepts PDF, JPEG, and PNG files up to 25 MB, validates file signatures, calculates SHA-256 while streaming, and records source provenance. Metadata listing does not expose file contents.
 
-Upload:
+## Page-level text and OCR extraction
 
-\`\`\`bash
-curl -X POST \\
-  -F "file=@property-document.pdf;type=application/pdf" \\
-  http://localhost:8000/v1/properties/PROPERTY_UUID/documents
-\`\`\`
+The local Docker image installs Tesseract OCR with English, Hindi, and Marathi language data. PyMuPDF extracts embedded PDF text directly; pages without embedded text are rendered and passed to OCR. JPEG and PNG uploads are OCR processed as a single page.
 
-List metadata:
+Run extraction:
 
 \`\`\`http
-GET /v1/properties/{property_id}/documents
+POST /v1/documents/{document_id}/extract
 \`\`\`
 
-The list endpoint returns metadata only. There is deliberately no unauthenticated document-download endpoint. Uploaded documents are source evidence, not proof of title; every new upload is marked \`unverified\`. OCR, page extraction, and legal review are not yet implemented.
+Read page transcriptions:
 
-Uploads are **disabled by default**. Set \`ENABLE_DOCUMENT_UPLOADS=true\` and \`DOCUMENT_STORAGE_DIR\` only for a controlled development environment. Do not expose this endpoint publicly until authentication, property-level authorization, rate limits and quotas, malware scanning, encryption/key management, audit logging, and backup/retention controls are implemented. Local filesystem storage is a development adapter, not a production object-storage service.
+\`\`\`http
+GET /v1/documents/{document_id}/pages
+\`\`\`
+
+The extractor refuses encrypted PDFs and documents over 100 pages. Each page transcription records its page number, method (embedded text or OCR), extractor version, OCR engine/language, character count, and OCR confidence when available. Extraction is synchronous in this development version; large-scale processing requires a background queue and worker.
+
+OCR confidence is an engine estimate, not a probability that the words or legal facts are correct. OCR output can contain errors, especially in old scans, handwriting, seals, tables, and mixed-language deeds. It is stored as unverified transcription. It does not identify owners, establish title, or create ownership events.
+
+Uploads and extraction are disabled by default in the API. Local Docker Compose enables them for development only. Do not expose these routes publicly until authentication, property-level authorization, rate limits and quotas, malware scanning, encryption/key management, audit logging, and backup/retention controls are implemented. The local filesystem storage adapter is not a production object-storage service.
 
 ## Configuration
 
-Set \`DATABASE_URL\` to a SQLAlchemy-compatible PostgreSQL URL using the psycopg driver, for example \`postgresql+psycopg://user:password@host:5432/database\`. The API returns HTTP 503 if no database is configured or the database is unavailable.
+Set \`DATABASE_URL\` to a SQLAlchemy-compatible PostgreSQL URL using psycopg. Set \`DOCUMENT_STORAGE_DIR\` to the document object directory. OCR language packs must be installed in the runtime image; configure \`OCR_LANGUAGES\` using installed Tesseract language codes.
