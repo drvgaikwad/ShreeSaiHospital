@@ -22,12 +22,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unsupported geography level." }, { status: 400 });
   }
 
+  const parentId = request.nextUrl.searchParams.get("parentId")?.trim();
+  if (parentId && parentId.length > 100) {
+    return NextResponse.json({ error: "Invalid parent geography reference." }, { status: 400 });
+  }
   const where = {
     normalizedName: { contains: query },
     ...(level === "state" ? { stateId: { not: null } } : {}),
-    ...(level === "district" ? { districtId: { not: null } } : {}),
-    ...(level === "taluka" ? { talukaId: { not: null } } : {}),
-    ...(level === "village" ? { villageId: { not: null } } : {})
+    ...(level === "district" ? { districtId: { not: null }, ...(parentId ? { stateId: parentId } : {}) } : {}),
+    ...(level === "taluka" ? { talukaId: { not: null }, ...(parentId ? { districtId: parentId } : {}) } : {}),
+    ...(level === "village" ? { villageId: { not: null }, ...(parentId ? { talukaId: parentId } : {}) } : {})
   };
 
   const rows = await prisma.geographyAlias.findMany({
