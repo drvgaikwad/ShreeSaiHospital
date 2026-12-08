@@ -131,6 +131,7 @@ async function main() {
         await tx.registrationDetail.create({
           data: {
             sourceRecordId: sourceRecord.id,
+            villageId: village.id,
             indexType: registration.indexType || "INDEX_II",
             registrationNumber: registration.registrationNumber,
             documentNumber: registration.documentNumber,
