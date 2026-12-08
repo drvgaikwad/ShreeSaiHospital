@@ -10,7 +10,7 @@ export type ParcelRecordTeaserInput = {
 };
 
 /** Public pre-purchase parcel response: locality and availability only. */
-export function buildParcelRecordTeasers(input: ParcelRecordTeaserInput[]) {
+export function buildParcelRecordTeasers(input: ParcelRecordTeaserInput[], tokenByParcelId?: Map<string, string>) {
   const grouped = new Map<string, ParcelRecordTeaserInput>();
   for (const item of input) {
     if (!item.parcelId) continue;
@@ -22,7 +22,7 @@ export function buildParcelRecordTeasers(input: ParcelRecordTeaserInput[]) {
     }
   }
   return Array.from(grouped.values()).map((item, index) => ({
-    recordId: randomUUID(),
+    recordId: tokenByParcelId?.get(item.parcelId) ?? randomUUID(),
     recordType: "Parcel record preview",
     teaser: true,
     candidateNumber: index + 1,
