@@ -1,37 +1,34 @@
-# BhoomiTrace — Independent Property Intelligence
+# Property Intelligence Platform
 
-An independent India-wide property-intelligence platform for consumers and enterprise teams.
+Independent India-wide property-information platform. This repository currently hosts the first web MVP under `apps/property-intelligence`.
 
-**Current status:** Development foundation. The web workspace includes property search against platform records, an evidence-review workspace and a property dossier. Document upload, page extraction, OCR, structured candidate extraction and historical event foundations are implemented in the backend. Live government retrieval integrations, production authentication, payment processing and an AI research agent are not yet enabled.
+## Product principles
+- Search by person, parcel, or document identifier.
+- Separate preliminary discovery from paid record retrieval.
+- Present government-record information with source, retrieval date, and limitations.
+- Never describe a search result, 7/12 extract, or Index II entry as conclusive proof of ownership or title.
+- Use official government APIs/authorised integrations, permitted public-portal workflows, customer-authorised retrieval, and customer-uploaded documents. No commercial property-data provider dependency.
 
-## Product direction
+## Current status
+The first UI is a frontend prototype. Search submission is local demonstration behaviour only; no government data source, AI provider, payment gateway, identity verification, or production backend is connected.
 
-The user experience is inspired by modern property research assistants: discover a property, define a research plan, collect permitted records, analyse source-linked evidence and produce a report that distinguishes known, unclear and unavailable information. The implementation, brand and content are independently developed.
+## Run locally
+```bash
+cd apps/property-intelligence
+npm install
+npm run dev
+```
 
-## Pricing direction
+Open http://localhost:3000.
 
-- Free property discovery.
-- Proposed ₹700 per-property research pass, with clearly disclosed retrieval scope and refund conditions.
-- Advanced due diligence, certified copies and qualified legal services scoped and priced separately.
-- Enterprise and API access by negotiated agreement.
+## Planned architecture
+- Web/PWA: Next.js + TypeScript
+- API: separately deployable service with strict provider adapters
+- Database: PostgreSQL
+- Background jobs: document retrieval/OCR/extraction
+- AI: tool-based investigation with source citations and cost limits
+- Payments: configurable prepaid credits and document-order checkout
+- Mobile: Android client consuming the same API after web workflows stabilise
 
-The pricing page is a proposal only. No checkout or payment collection is active.
-
-## Permitted data sources
-
-Official government APIs and authorised integrations; government-operated public portals through permitted workflows; customer-authorised retrieval; and customer-uploaded documents. No commercial property-data aggregators and no bypassing CAPTCHA, OTP, access controls or portal terms.
-
-## Evidence integrity
-
-Preserve original source documents and checksums. Every extracted fact must retain provenance, page/section, extraction version, confidence and review state. AI/OCR is not authoritative. Keep ownership events historically; do not overwrite them. A missing record is not proof of absence.
-
-## Components
-
-- `apps/web`: Next.js web client
-- `apps/android`: Kotlin/Jetpack Compose Android app
-- `services/api`: FastAPI backend
-- `database/migrations`: PostgreSQL/PostGIS schema
-- `infra`: local PostGIS service
-- `docs`: product and build notes
-
-See [docs/BUILD.md](docs/BUILD.md). Run `./build.sh` to build all configured components.
+## Important legal/product language
+All search results are informational. They may reflect entries in particular government records at a particular time. They are not a legal opinion, title certificate, or proof of ownership. Conflicts and name matches must be clearly labelled as unverified.
