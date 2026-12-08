@@ -95,11 +95,12 @@ export function validateExtractedField(candidate: ExtractedFieldCandidate): bool
 
 function isPlausibleDate(value: string): boolean {
   const ascii = value.replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)));
-  const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(ascii);
-  if (!match) return /^(19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}$/.test(ascii);
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
+  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(ascii);
+  const ymd = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(ascii);
+  if (!dmy && !ymd) return false;
+  const day = Number(dmy ? dmy[1] : ymd?.[3]);
+  const month = Number(dmy ? dmy[2] : ymd?.[2]);
+  const year = Number(dmy ? dmy[3] : ymd?.[1]);
   if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2100) return false;
   return new Date(Date.UTC(year, month - 1, day)).getUTCDate() === day
     && new Date(Date.UTC(year, month - 1, day)).getUTCMonth() === month - 1;
