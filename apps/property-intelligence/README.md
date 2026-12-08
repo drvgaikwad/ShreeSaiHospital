@@ -91,6 +91,7 @@ The omnibox accepts these search forms:
 
 - `Index II: survey 694 | Ghatnandra` — property-number search within a village.
 - `Index II: 123/2020 | Ghatnandra` — an indexed registration reference within a village.
+- `Index II: document 123 | 2020 | SRO name | Ghatnandra` — document-number lookup using the registration year and Sub-Registrar office.
 - `registration: 123/2020 | Ghatnandra` — same registration-reference lookup.
 - `document: reference` — secure intake only; direct document retrieval is not yet connected.
 
@@ -98,4 +99,4 @@ For Maharashtra IGR e-Search, the department guidance describes property-number 
 
 Index II is a registration index/summary, not the complete registered deed and not a conclusive title certificate. A full document is available only when the source explicitly provides it or it is retrieved through an authorised customer/government process. Preserve the government document ID, payment receipt/GRN, source and retrieval audit separately; do not automate CAPTCHA or bypass portal controls.
 
-The current registration schema, importer and discovery endpoint are data-model/search foundations only. No IGR portal is queried by the app yet. Do not enable a source registry until its current access terms, permitted workflow, fees, retention, rate limits and authorisation are reviewed.
+Before payment, registration search returns only a record teaser; party-to-property links and detailed registration contents are not exposed. Full details belong behind the planned paid unlock and an authorised document-delivery workflow. The current registration schema, importer and discovery endpoint are data-model/search foundations only. No IGR portal is queried by the app yet. Do not enable a source registry until its current access terms, permitted workflow, fees, retention, rate limits and authorisation are reviewed.
