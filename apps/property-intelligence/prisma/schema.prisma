@@ -159,6 +159,10 @@ model GeographyExternalCode {
   districtId String?
   talukaId String?
   villageId String?
+  mappingStatus String @default("UNRESOLVED") @db.VarChar(24)
+  matchMethod String? @db.VarChar(40)
+  reviewedBy String? @db.VarChar(160)
+  reviewNote String? @db.VarChar(500)
   retrievedAt DateTime @default(now())
   createdAt DateTime @default(now())
   sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
