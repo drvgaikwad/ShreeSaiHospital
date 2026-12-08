@@ -156,3 +156,24 @@ Every imported result must retain:
 3. Implement an operator-assisted retrieval case workflow: consent, source request, government fee/GRN, returned document ID, secure file intake, malware scan, hash, audit and delivery.
 4. Only after written access approval or an official integration specification is obtained, implement a live IGR or Mahabhumi adapter against that exact interface.
 5. Add source coverage dates and explicit "not indexed / unavailable / access pending" states so absence from our index is never mistaken for absence of a government record.
+
+## Cadastral map and parcel geometry foundation
+
+The official Mahabhunakasha service is identified as the Maharashtra map-with-land-records source. Government district guidance describes maps linked to village 7/12 sample numbers, City Survey Numbers and Survey Numbers, and the portal exposes district/taluka/village and plot-number selection. This confirms a public map service and parcel-map discovery journey; it does **not** establish a general-purpose bulk GeoJSON API or permission to mirror its map data.
+
+- Official map portal: https://mahabhunakasha.mahabhumi.gov.in/27/index.html
+- Government district explanation: https://mumbaisuburban.gov.in/en/land-records/
+- Current service directory: https://bhumiabhilekh.maharashtra.gov.in/Services
+
+The `ParcelGeometry` model stores source-provenanced Polygon/MultiPolygon GeoJSON in EPSG:4326, bounding coordinates, positional-accuracy metadata, source capture/retrieval dates, licence note and a verification status. Geometry imported from a source is always `UNREVIEWED`; it must not be rendered as a confirmed parcel boundary until reviewed. The model is deliberately independent of ownership and party-link records.
+
+### Controlled geometry import
+
+A GeoJSON FeatureCollection must identify `sourceRegistryId`, `accessMethod`, `licenseNote`, and a `parcelId` on each feature. The source registry must be enabled, terms-reviewed and classified as `PARCEL_GEOMETRY`. Every parcel ID must already exist. The importer accepts Polygon/MultiPolygon coordinates in EPSG:4326, checks coordinate ranges and closed rings, enforces file/feature/vertex limits, records an import batch and audit event, and leaves each feature unreviewed.
+
+```bash
+cd apps/property-intelligence
+IMPORT_OPERATOR_ID="approved-operator-id" npm run db:import-parcel-geometry -- /secure/path/approved-parcels.geojson
+```
+
+This command is an ingestion capability only. No Mahabhunakasha scraping, bulk export, map-tile extraction or live geometry feed is enabled. Before loading any geometry, obtain the relevant dataset/API specification and written reuse permission, confirm coordinate reference system and positional accuracy, and map the source's plot identifiers to the internal parcel IDs using an auditable crosswalk. A map outline is an informational spatial representation, not a cadastral demarcation, survey or proof of title. The current JSONB model is a safe provenance-first foundation; a PostGIS spatial index can be introduced after the approved data source and production database extension support are confirmed.
