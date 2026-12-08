@@ -104,6 +104,12 @@ The import command continues to enforce the source registry's enabled/terms-revi
 
 `GET /api/geography/lookup?q=<name>&level=village` searches the already-imported alias index. Supported levels are `state`, `district`, `taluka`, and `village`. It returns administrative geography and matched language alias only; it does not return person-to-parcel links or claim parcel boundaries.
 
+### Namespaced geography identifier crosswalk
+
+The schema now includes `GeographyExternalCode`. It stores an external code with its namespace, entity level, source registry, import batch and linked geography entity. The current importer writes the Common Village Master / LGD codes using namespace `MH_LGD`.
+
+This avoids treating an ePCIS taluka code, eFerfar taluka code, Census 2011 code, LGD code or a land-record portal code as interchangeable. The next crosswalk import should populate separate namespaces (for example `MH_EPCIS`, `MH_EFERFAR`, and `CENSUS_2011`) using the department's documented service responses. No such crosswalk feed is imported yet.
+
 ### Identifier discipline
 
 The common master LGD code, ePCIS code, eFerfar code, Census 2011 code, village name and any land-record portal code are separate identifiers. Preserve the namespace and source for each. Never overwrite one system's code with another system's code just because the names match.
