@@ -55,3 +55,21 @@ test("allows legacy parcels with no ULPIN and does not fabricate one", () => {
   });
   assert.equal(legacy.records[0].ulpin, undefined);
 });
+
+test("requires survey linkage when a ULPIN is imported", () => {
+  assert.throws(() => validateImportBatch({
+    sourceRegistryId: "approved-maharashtra-source",
+    accessMethod: "OFFICIAL_API",
+    retrievedAt: "2026-12-08T10:00:00.000Z",
+    records: [{
+      externalRecordKey: "ulpin-only",
+      recordType: "REVENUE_RECORD",
+      stateCode: "MH",
+      district: "Pune",
+      taluka: "Haveli",
+      village: "Example village",
+      ulpin: "12345678901",
+      parties: []
+    }]
+  }), /requires surveyNumber when ULPIN is supplied/);
+});
