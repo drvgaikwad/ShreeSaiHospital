@@ -31,7 +31,10 @@ export async function listOcrReviewQueue(
   input: { reviewerSessionToken: string | null; limit?: number },
   deps: { authorizeReviewer: AuthorizeReviewer; decrypt: DecryptValue }
 ): Promise<OcrReviewQueueResult> {
-  const reviewer = await deps.authorizeReviewer(input.reviewerSessionToken);
+  let reviewer: Reviewer | null = null;
+  try { reviewer = await deps.authorizeReviewer(input.reviewerSessionToken); } catch {
+    return { outcome: "REVIEWER_AUTH_REQUIRED" };
+  }
   if (!validReviewer(reviewer)) return { outcome: "REVIEWER_AUTH_REQUIRED" };
   const limit = input.limit ?? 20;
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) return { outcome: "REVIEW_DATA_UNAVAILABLE" };
