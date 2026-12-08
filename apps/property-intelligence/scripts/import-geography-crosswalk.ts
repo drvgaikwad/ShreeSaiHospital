@@ -114,9 +114,8 @@ async function main() {
         }
       });
     }
-    await tx.importAuditEvent.create({ data: {
-      importBatchId: batch.id, action: "GEOGRAPHY_CROSSWALK_IMPORTED",
-      detail: "Imported " + input.rows.length + " codes; " + approved + " approved matches; " + unresolved + " unresolved."
+    await tx.geographyImportBatch.update({ where: { id: batch.id }, data: {
+      crosswalkApprovedCount: approved, crosswalkUnresolvedCount: unresolved
     }});
     return { batchId: batch.id, sourceSystem: input.sourceSystem, importedCount: input.rows.length, approvedMatches: approved, unresolved };
   }, { maxWait: 10000, timeout: 180000 });
