@@ -3,155 +3,188 @@ generator client {
 }
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
-enum SearchType { PERSON PARCEL DOCUMENT }
-enum SearchStatus { RECEIVED QUEUED PROCESSING COMPLETED FAILED CANCELLED }
-enum PartyRole { RECORDED_HOLDER CO_HOLDER PURCHASER SELLER APPLICANT MORTGAGOR MORTGAGEE TENANT OTHER }
-enum SourceAccessMethod { OFFICIAL_API AUTHORISED_INTEGRATION PERMITTED_PORTAL CUSTOMER_AUTHORISATION CUSTOMER_UPLOAD MANUAL_IMPORT }
-enum SourceRecordStatus { ACTIVE SUPERSEDED WITHDRAWN UNKNOWN }
+enum SearchType {
+  PERSON
+  PARCEL
+  DOCUMENT
+}
+enum SearchStatus {
+  RECEIVED
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+enum PartyRole {
+  RECORDED_HOLDER
+  CO_HOLDER
+  PURCHASER
+  SELLER
+  APPLICANT
+  MORTGAGOR
+  MORTGAGEE
+  TENANT
+  OTHER
+}
+enum SourceAccessMethod {
+  OFFICIAL_API
+  AUTHORISED_INTEGRATION
+  PERMITTED_PORTAL
+  CUSTOMER_AUTHORISATION
+  CUSTOMER_UPLOAD
+  MANUAL_IMPORT
+}
+enum SourceRecordStatus {
+  ACTIVE
+  SUPERSEDED
+  WITHDRAWN
+  UNKNOWN
+}
 model SearchRequest {
- id String @id @default(cuid())
- searchType SearchType
- status SearchStatus @default(RECEIVED)
- payloadCiphertext String @db.Text
- payloadIv String @db.VarChar(32)
- payloadTag String @db.VarChar(32)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- events SearchEvent[]
- discoveryRuns DiscoveryRun[]
- @@index([searchType, createdAt])
- @@index([status, createdAt])
+  id String @id @default(cuid())
+  searchType SearchType
+  status SearchStatus @default(RECEIVED)
+  payloadCiphertext String @db.Text
+  payloadIv String @db.VarChar(32)
+  payloadTag String @db.VarChar(32)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  events SearchEvent[]
+  discoveryRuns DiscoveryRun[]
+  @@index([searchType, createdAt])
+  @@index([status, createdAt])
 }
 model SearchEvent {
- id String @id @default(cuid())
- searchRequestId String
- eventType String @db.VarChar(60)
- detail String? @db.VarChar(500)
- createdAt DateTime @default(now())
- searchRequest SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
- @@index([searchRequestId, createdAt])
+  id String @id @default(cuid())
+  searchRequestId String
+  eventType String @db.VarChar(60)
+  detail String? @db.VarChar(500)
+  createdAt DateTime @default(now())
+  searchRequest SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
+  @@index([searchRequestId, createdAt])
 }
 model State {
- id String @id @default(cuid())
- name String @unique @db.VarChar(100)
- code String @unique @db.VarChar(10)
- districts District[]
+  id String @id @default(cuid())
+  name String @unique @db.VarChar(100)
+  code String @unique @db.VarChar(10)
+  districts District[]
 }
 model District {
- id String @id @default(cuid())
- stateId String
- name String @db.VarChar(120)
- code String? @db.VarChar(20)
- state State @relation(fields: [stateId], references: [id])
- talukas Taluka[]
- @@unique([stateId, name])
- @@index([code])
+  id String @id @default(cuid())
+  stateId String
+  name String @db.VarChar(120)
+  code String? @db.VarChar(20)
+  state State @relation(fields: [stateId], references: [id])
+  talukas Taluka[]
+  @@unique([stateId, name])
+  @@index([code])
 }
 model Taluka {
- id String @id @default(cuid())
- districtId String
- name String @db.VarChar(120)
- code String? @db.VarChar(20)
- district District @relation(fields: [districtId], references: [id])
- villages Village[]
- @@unique([districtId, name])
- @@index([code])
+  id String @id @default(cuid())
+  districtId String
+  name String @db.VarChar(120)
+  code String? @db.VarChar(20)
+  district District @relation(fields: [districtId], references: [id])
+  villages Village[]
+  @@unique([districtId, name])
+  @@index([code])
 }
 model Village {
- id String @id @default(cuid())
- talukaId String
- name String @db.VarChar(160)
- localCode String? @db.VarChar(30)
- language String? @db.VarChar(20)
- taluka Taluka @relation(fields: [talukaId], references: [id])
- parcels PropertyParcel[]
- @@unique([talukaId, name])
- @@index([localCode])
+  id String @id @default(cuid())
+  talukaId String
+  name String @db.VarChar(160)
+  localCode String? @db.VarChar(30)
+  language String? @db.VarChar(20)
+  taluka Taluka @relation(fields: [talukaId], references: [id])
+  parcels PropertyParcel[]
+  @@unique([talukaId, name])
+  @@index([localCode])
 }
 model PropertyParcel {
- id String @id @default(cuid())
- villageId String
- surveyNumber String @db.VarChar(100)
- subDivision String? @db.VarChar(100)
- parcelType String? @db.VarChar(50)
- village Village @relation(fields: [villageId], references: [id])
- partyLinks ParcelPersonLink[]
- sourceRecords SourceRecord[]
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- @@unique([villageId, surveyNumber, subDivision])
- @@index([surveyNumber])
+  id String @id @default(cuid())
+  villageId String
+  surveyNumber String @db.VarChar(100)
+  subDivision String? @db.VarChar(100)
+  parcelType String? @db.VarChar(50)
+  village Village @relation(fields: [villageId], references: [id])
+  partyLinks ParcelPersonLink[]
+  sourceRecords SourceRecord[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([villageId, surveyNumber, subDivision])
+  @@index([surveyNumber])
 }
 model PersonEntity {
- id String @id @default(cuid())
- primaryNameEnc String @db.Text
- nameToken String @db.VarChar(128)
- partyLinks ParcelPersonLink[]
- createdAt DateTime @default(now())
- @@index([nameToken])
+  id String @id @default(cuid())
+  primaryNameEnc String @db.Text
+  nameToken String @db.VarChar(128)
+  partyLinks ParcelPersonLink[]
+  createdAt DateTime @default(now())
+  @@index([nameToken])
 }
 model ParcelPersonLink {
- id String @id @default(cuid())
- parcelId String
- personId String
- sourceRecordId String
- role PartyRole
- roleAsRecorded String? @db.VarChar(120)
- validFrom DateTime?
- validTo DateTime?
- evidenceNoteEnc String? @db.Text
- parcel PropertyParcel @relation(fields: [parcelId], references: [id])
- person PersonEntity @relation(fields: [personId], references: [id])
- sourceRecord SourceRecord @relation(fields: [sourceRecordId], references: [id])
- createdAt DateTime @default(now())
- @@unique([parcelId, personId, sourceRecordId, role])
- @@index([personId, role])
- @@index([parcelId, role])
+  id String @id @default(cuid())
+  parcelId String
+  personId String
+  sourceRecordId String
+  role PartyRole
+  roleAsRecorded String? @db.VarChar(120)
+  validFrom DateTime?
+  validTo DateTime?
+  evidenceNoteEnc String? @db.Text
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id])
+  person PersonEntity @relation(fields: [personId], references: [id])
+  sourceRecord SourceRecord @relation(fields: [sourceRecordId], references: [id])
+  createdAt DateTime @default(now())
+  @@unique([parcelId, personId, sourceRecordId, role])
+  @@index([personId, role])
+  @@index([parcelId, role])
 }
 model SourceRegistry {
- id String @id @default(cuid())
- name String @db.VarChar(180)
- stateCode String? @db.VarChar(10)
- recordCategory String @db.VarChar(80)
- accessMethod SourceAccessMethod
- officialUrl String? @db.Text
- termsReviewed Boolean @default(false)
- enabled Boolean @default(false)
- reviewNotes String? @db.Text
- records SourceRecord[]
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- @@index([stateCode, recordCategory])
+  id String @id @default(cuid())
+  name String @db.VarChar(180)
+  stateCode String? @db.VarChar(10)
+  recordCategory String @db.VarChar(80)
+  accessMethod SourceAccessMethod
+  officialUrl String? @db.Text
+  termsReviewed Boolean @default(false)
+  enabled Boolean @default(false)
+  reviewNotes String? @db.Text
+  records SourceRecord[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([stateCode, recordCategory])
 }
 model SourceRecord {
- id String @id @default(cuid())
- sourceRegistryId String
- parcelId String?
- externalRecordKey String? @db.VarChar(180)
- recordType String @db.VarChar(80)
- status SourceRecordStatus @default(UNKNOWN)
- sourcePublishedAt DateTime?
- retrievedAt DateTime @default(now())
- contentHash String? @db.VarChar(128)
- documentRefEnc String? @db.Text
- sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
- parcel PropertyParcel? @relation(fields: [parcelId], references: [id])
- partyLinks ParcelPersonLink[]
- @@unique([sourceRegistryId, externalRecordKey])
- @@index([parcelId, retrievedAt])
- @@index([recordType, status])
+  id String @id @default(cuid())
+  sourceRegistryId String
+  parcelId String?
+  externalRecordKey String? @db.VarChar(180)
+  recordType String @db.VarChar(80)
+  status SourceRecordStatus @default(UNKNOWN)
+  sourcePublishedAt DateTime?
+  retrievedAt DateTime @default(now())
+  contentHash String? @db.VarChar(128)
+  documentRefEnc String? @db.Text
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  parcel PropertyParcel? @relation(fields: [parcelId], references: [id])
+  partyLinks ParcelPersonLink[]
+  @@unique([sourceRegistryId, externalRecordKey])
+  @@index([parcelId, retrievedAt])
+  @@index([recordType, status])
 }
 model DiscoveryRun {
- id String @id @default(cuid())
- searchRequestId String
- status SearchStatus @default(QUEUED)
- resultCount Int @default(0)
- startedAt DateTime?
- completedAt DateTime?
- summary String? @db.VarChar(500)
- searchRequest SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
- createdAt DateTime @default(now())
- @@index([searchRequestId, createdAt])
+  id String @id @default(cuid())
+  searchRequestId String
+  status SearchStatus @default(QUEUED)
+  resultCount Int @default(0)
+  startedAt DateTime?
+  completedAt DateTime?
+  summary String? @db.VarChar(500)
+  searchRequest SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([searchRequestId, createdAt])
 }
