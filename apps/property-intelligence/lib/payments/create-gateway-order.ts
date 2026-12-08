@@ -106,7 +106,12 @@ export async function createGatewayOrderFromQuote(
 
   try {
     await db.parcelPurchaseOrder.updateMany({
-      where: { id: order.id, provider: adapter.provider, status: { in: ["CREATED", "PENDING"] } },
+      where: {
+        id: order.id,
+        provider: adapter.provider,
+        status: { in: ["CREATED", "PENDING"] },
+        OR: [{ providerOrderId: null }, { providerOrderId: gatewayResponse.providerOrderId }]
+      },
       data: { providerOrderId: gatewayResponse.providerOrderId, status: "PENDING" }
     });
   } catch {
