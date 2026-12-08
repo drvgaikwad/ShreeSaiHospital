@@ -23,3 +23,7 @@ This layer adds server-side review operations for OCR candidates. It does not ex
 ## Data quality boundary
 
 OCR and classification are candidate extraction, not an authoritative source. Human acceptance improves transcription quality but does not independently verify the document's provenance, authenticity, currentness, legal effect or the identity of parties. Downstream indexing must separately validate source permissions, document provenance, customer entitlement and the distinction between an informational record and proof of title.
+
+## Reviewed-document comparison
+
+A separate pure comparison utility can compare only human-reviewed ULPIN, survey/Gat number, registration number, date and document-type facts across two documents. PENDING and REJECTED fields are ignored. It preserves identifiers as strings (including leading zeros), reports matches/changes/one-sided values, and excludes names, party roles and ownership claims. Differences are informational discrepancies for further review, not evidence of ownership, title, fraud or legal validity.
