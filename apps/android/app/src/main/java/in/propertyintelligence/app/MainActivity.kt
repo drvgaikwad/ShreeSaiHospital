@@ -1,4 +1,4 @@
-package in.propertyintelligence.app
+package com.propertyintelligence.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
