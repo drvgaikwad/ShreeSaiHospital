@@ -155,7 +155,7 @@ export async function processVerifiedPayment(
       };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    return classifyTransactionError(error, notification.provider, notification.providerEventId);
+    return classifyTransactionError(db, error, notification.provider, notification.providerEventId);
   }
 }
 
@@ -275,7 +275,7 @@ async function classifyTransactionError(
 ): Promise<PaymentProcessingResult> {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
-      const existing = await prismaLookupEvent(provider, providerEventId).catch(() => null);
+      const existing = await db.paymentWebhookEvent.findUnique({\n        where: { provider_providerEventId: { provider, providerEventId } },\n        select: { id: true }\n      }).catch(() => null);
       if (existing) return { outcome: "DUPLICATE_EVENT" };
       return { outcome: "MANUAL_REVIEW", reason: "UNIQUE_CONSTRAINT_CONFLICT" };
     }
@@ -284,12 +284,3 @@ async function classifyTransactionError(
   return { outcome: "MANUAL_REVIEW", reason: "TRANSACTION_FAILED" };
 }
 
-// Kept separate so duplicate-event lookup uses the shared Prisma client only
-// after the failed transaction has rolled back.
-async function prismaLookupEvent(provider: string, providerEventId: string) {
-  const { prisma } = await import("../prisma");
-  return prisma.paymentWebhookEvent.findUnique({
-    where: { provider_providerEventId: { provider, providerEventId } },
-    select: { id: true }
-  });
-}
