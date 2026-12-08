@@ -110,3 +110,17 @@ export function nextFieldReviewStatus(action: FieldReviewAction): "ACCEPTED" | "
   if (action === "CORRECT") return "CORRECTED";
   return "REJECTED";
 }
+
+export function isBoundedOcrPageSet(pages: OcrPage[]): boolean {
+  if (pages.length < 1 || pages.length > 500) return false;
+  const seen = new Set<number>();
+  let totalCharacters = 0;
+  for (const page of pages) {
+    if (!Number.isInteger(page.pageNumber) || page.pageNumber < 1 || page.pageNumber > 500) return false;
+    if (seen.has(page.pageNumber) || typeof page.text !== "string" || page.text.length > 200_000) return false;
+    seen.add(page.pageNumber);
+    totalCharacters += page.text.length;
+    if (totalCharacters > 5_000_000) return false;
+  }
+  return true;
+}
