@@ -148,7 +148,6 @@ export async function POST(request: NextRequest) {
             marketValue: r.registrationDetail.marketValue?.toString() ?? null, currency: r.registrationDetail.currency,
             documentAvailability: r.registrationDetail.documentAvailability
           } : null,
-          recordedParties: r.partyLinks.map((p) => ({ role: p.role, roleAsRecorded: p.roleAsRecorded }))
         }))
       });
     }
