@@ -127,7 +127,6 @@ export async function POST(request: NextRequest) {
           sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
           parcel: parcelDetails,
           registrationDetail: true,
-          partyLinks: { select: { role: true, roleAsRecorded: true } }
         },
         orderBy: { retrievedAt: "desc" },
         take: 50
