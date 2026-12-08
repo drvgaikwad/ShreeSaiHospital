@@ -1,0 +1,27 @@
+{
+  "_templateOnly": true,
+  "sourceRegistryId": "REPLACE_WITH_APPROVED_SOURCE_REGISTRY_ID",
+  "accessMethod": "CUSTOMER_UPLOAD",
+  "authorizationReference": "REPLACE_WITH_CUSTOMER_CONSENT_OR_CASE_REFERENCE",
+  "retrievedAt": "2026-12-08T10:00:00.000Z",
+  "records": [
+    {
+      "externalRecordKey": "SOURCE_RECORD_ID",
+      "recordType": "7_12_EXTRACT",
+      "stateCode": "MH",
+      "district": "DISTRICT_AS_PRINTED",
+      "village": "VILLAGE_AS_PRINTED",
+      "surveyNumber": "SURVEY_OR_GAT_NUMBER",
+      "subDivision": "OPTIONAL_SUBDIVISION",
+      "sourcePublishedAt": "2026-11-30T00:00:00.000Z",
+      "sourceDocumentReference": "OPTIONAL_SOURCE_REFERENCE",
+      "parties": [
+        {
+          "name": "NAME_EXACTLY_AS_PRINTED",
+          "role": "RECORDED_HOLDER",
+          "roleAsRecorded": "7/12 wording exactly as printed"
+        }
+      ]
+    }
+  ]
+}
