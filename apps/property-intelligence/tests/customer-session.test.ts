@@ -14,8 +14,8 @@ test("customer session requires valid, unexpired, non-revoked session and verifi
     account: {
       id: "account-1",
       disabledAt: null,
-      emailVerifiedAt: new Date("2026-12-01T00:00:00.000Z"),
-      phoneVerifiedAt: null
+      emailVerifiedAt: new Date("2026-12-01T00:00:00.000Z") as Date | null,
+      phoneVerifiedAt: null as Date | null
     }
   };
   let lastSeen: Date | null = null;
