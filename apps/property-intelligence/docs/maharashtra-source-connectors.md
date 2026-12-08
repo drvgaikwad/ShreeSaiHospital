@@ -4,6 +4,12 @@
 
 This project does not assume that a public website is an API. No production connector may log in, solve CAPTCHA, reuse a citizen's credentials, scrape around controls, or download records unless the department's current terms and an authorised workflow permit it. A source remains disabled until its access method, fees, retention, attribution, rate limits and authorisation have been reviewed.
 
+## Live application source catalogue
+
+The application exposes a read-only source coverage catalogue at `/api/sources/coverage`. Its implementation is in `lib/sources/maharashtra-catalog.ts`.
+
+The catalogue distinguishes official services, documented manual workflows, access/permission review, and connected live adapters. All Maharashtra sources currently have `liveConnector: false`. This catalogue is descriptive metadata only: it does not query government systems and does not assert that a particular parcel or document is available.
+
 ## Revenue and registration sources
 
 ### 1. IGR Maharashtra — e-Search / Index II
