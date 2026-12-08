@@ -234,3 +234,32 @@ This is a product access boundary, not a claim that a name match is a verified i
 - Selecting a village in the map workspace supplies its village, district and state code as context for a subsequent person, survey/Gat or registration search. An explicit village typed in the query takes precedence over the selected map village.
 - A selected district or taluka is not treated as a parcel location. Survey/Gat and person-name searches still require a village-level scope; ULPIN can be searched independently.
 - This hierarchy is navigation over imported administrative master data only. It does not geocode a village, draw a village boundary, or imply that parcel geometry exists.
+
+
+### Operator verification of imported parcel geometry
+
+Imported geometries always begin as `UNREVIEWED`. The schema now records `reviewedBy`, `reviewedAt`, `verificationNote` and a measured `positionalAccuracyM` when an operator explicitly verifies a feature. Verification is a separate action; it is not performed automatically by the importer.
+
+Before reviewing a feature, confirm from the source material and parcel crosswalk that:
+- the source registry is enabled, terms-reviewed and classified as `PARCEL_GEOMETRY`;
+- the geometry has a source feature key and a recorded licence/reuse note;
+- the CRS is EPSG:4326 and the geometry type is Polygon or MultiPolygon;
+- the source feature is correctly linked to the intended internal parcel;
+- the positional accuracy value is documented/measured, not guessed; and
+- the review note records the evidence used to establish the linkage and spatial quality.
+
+Run the review command for one geometry ID at a time:
+
+```bash
+cd apps/property-intelligence
+IMPORT_OPERATOR_ID="reviewer-id" \
+GEOMETRY_REVIEW_NOTE="Checked source feature against approved village survey crosswalk and source metadata" \
+GEOMETRY_ACCURACY_M="2.5" \
+npm run db:review-parcel-geometry -- "geometry-id"
+```
+
+The command only transitions `UNREVIEWED` to `VERIFIED`, uses a conditional update to prevent concurrent double-review, and records an audit event against the import batch. It refuses to verify geometry if the source registry is disabled, terms are not reviewed, source category is wrong, licence note or source feature key is missing, or the CRS/type is unsupported. The accuracy value must be backed by source evidence; entering a value is not itself evidence of accuracy.
+
+The shared visibility policy is fail-closed: a feature is eligible for any future map query only if its status is `VERIFIED` and its source registry remains enabled, terms-reviewed and categorised as `PARCEL_GEOMETRY`. Disabling or withdrawing source approval makes previously verified features ineligible again. This policy is unit-tested.
+
+This review command does not expose a public geometry API, create map markers, or grant paid access. Authentication, payment entitlements and an authorised geometry feed are still prerequisites for a customer-facing parcel map.
