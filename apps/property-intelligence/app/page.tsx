@@ -231,6 +231,7 @@ export default function Home() {
   }
 
   const recordCount = result?.results?.length || 0;
+  const isPersonSearch = parseSearch(activeSearch).kind === "person";
   const sourceOf = (record: DiscoveryRecord) => record.sourceRecord || record;
   const parcelOf = (record: DiscoveryRecord) => sourceOf(record).parcel;
   const recordKey = (record: DiscoveryRecord, index: number) => sourceOf(record).recordId || record.recordId || String(index);
@@ -298,7 +299,7 @@ export default function Home() {
             <div className="context-card">
               <span className="context-label">SEARCH QUERY</span>
               <b>{activeSearch}</b>
-              {result && <div className="result-metric"><span>{recordCount}</span><small>possible indexed record matches</small></div>}
+              {result && <div className="result-metric"><span>{recordCount}</span><small>{isPersonSearch ? "possible parcel candidates" : "possible indexed record matches"}</small></div>}
               {statusText && <p>{statusText}</p>}
               {result?.requestId && <small className="request-ref">Request reference: {result.requestId}</small>}
             </div>
@@ -308,7 +309,7 @@ export default function Home() {
           {result?.results && result.results.length > 0 && (
             <div className="record-results">
               <div className="record-results-heading">
-                <span className="context-label">INDEXED RECORDS</span>
+                <span className="context-label">{isPersonSearch ? "CANDIDATE AREAS" : "INDEXED RECORDS"}</span>
                 <span className="record-count">{result.results.length}</span>
               </div>
               {result.results.map((record, index) => {
@@ -321,8 +322,8 @@ export default function Home() {
                   <button key={key} type="button" className={selected ? "record-result selected" : "record-result"} onClick={() => setSelectedRecordId(key)}>
                     <span className="record-result-icon"><FileSearch size={17} /></span>
                     <span className="record-result-copy">
-                      <b>{source.recordType || "Property record"}</b>
-                      <small>{parcel?.ulpin ? "ULPIN " + parcel.ulpin : source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : "Indexed record"}</small>
+                      <b>{isPersonSearch ? "Potential parcel area " + (index + 1) : source.recordType || "Property record"}</b>
+                      <small>{isPersonSearch ? "Parcel details available after unlock" : parcel?.ulpin ? "ULPIN " + parcel.ulpin : source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : "Indexed record"}</small>
                       <small>{place || source.source || "Source details available"}</small>
                     </span>
                     <ChevronRight size={15} />
@@ -337,33 +338,35 @@ export default function Home() {
             const location = parcel?.village?.taluka?.district;
             return (
               <div className="selected-record-card">
-                <div className="selected-record-title"><FileText size={17} /><b>Selected record details</b></div>
+                <div className="selected-record-title"><FileText size={17} /><b>{isPersonSearch ? "Candidate area preview" : "Selected record details"}</b></div>
+                {isPersonSearch && <p className="record-caveat">A possible match was found in this locality. The parcel number, exact map location and record-party association are withheld until unlock.</p>}
                 <dl>
-                  {parcel?.ulpin && <><dt>Official ULPIN / Bhu-Aadhaar</dt><dd>{parcel.ulpin}</dd></>}
-                  {parcel?.surveyNumber && <><dt>Survey / Gat number</dt><dd>{parcel.surveyNumber}{parcel.subDivision ? `/${parcel.subDivision}` : ""}</dd></>}
+                  {!isPersonSearch && parcel?.ulpin && <><dt>Official ULPIN / Bhu-Aadhaar</dt><dd>{parcel.ulpin}</dd></>}
+                  {!isPersonSearch && parcel?.surveyNumber && <><dt>Survey / Gat number</dt><dd>{parcel.surveyNumber}{parcel.subDivision ? `/${parcel.subDivision}` : ""}</dd></>}
                   {parcel?.village?.name && <><dt>Village</dt><dd>{parcel.village.name}</dd></>}
                   {parcel?.village?.taluka?.name && <><dt>Taluka</dt><dd>{parcel.village.taluka.name}</dd></>}
                   {location?.name && <><dt>District</dt><dd>{location.name}</dd></>}
                   {location?.state?.name && <><dt>State</dt><dd>{location.state.name}</dd></>}
-                  {source.registration?.documentNumber && <><dt>Document number</dt><dd>{source.registration.documentNumber}</dd></>}
-                  {source.registration?.registrationYear && <><dt>Registration year</dt><dd>{source.registration.registrationYear}</dd></>}
-                  {source.registration?.subRegistrarOffice && <><dt>Sub-Registrar Office</dt><dd>{source.registration.subRegistrarOffice}</dd></>}
-                  {source.registration?.instrumentType && <><dt>Instrument type</dt><dd>{source.registration.instrumentType}</dd></>}
-                  {source.registration?.registrationDate && <><dt>Registration date</dt><dd>{formatDate(source.registration.registrationDate)}</dd></>}
-                  {source.registration?.executionDate && <><dt>Execution date</dt><dd>{formatDate(source.registration.executionDate)}</dd></>}
-                  {source.registration?.considerationAmount && <><dt>Consideration (recorded)</dt><dd>{"₹" + Number(source.registration.considerationAmount).toLocaleString("en-IN")}</dd></>}
-                  {source.registration?.marketValue && <><dt>Market value (recorded)</dt><dd>{"₹" + Number(source.registration.marketValue).toLocaleString("en-IN")}</dd></>}
-                  {source.registration?.documentAvailability && <><dt>Document availability</dt><dd>{source.registration.documentAvailability}</dd></>}
-                  <dt>Record type</dt><dd>{source.recordType || "Not supplied"}</dd>
+                  {!isPersonSearch && source.registration?.documentNumber && <><dt>Document number</dt><dd>{source.registration.documentNumber}</dd></>}
+                  {!isPersonSearch && source.registration?.registrationYear && <><dt>Registration year</dt><dd>{source.registration.registrationYear}</dd></>}
+                  {!isPersonSearch && source.registration?.subRegistrarOffice && <><dt>Sub-Registrar Office</dt><dd>{source.registration.subRegistrarOffice}</dd></>}
+                  {!isPersonSearch && source.registration?.instrumentType && <><dt>Instrument type</dt><dd>{source.registration.instrumentType}</dd></>}
+                  {!isPersonSearch && source.registration?.registrationDate && <><dt>Registration date</dt><dd>{formatDate(source.registration.registrationDate)}</dd></>}
+                  {!isPersonSearch && source.registration?.executionDate && <><dt>Execution date</dt><dd>{formatDate(source.registration.executionDate)}</dd></>}
+                  {!isPersonSearch && source.registration?.considerationAmount && <><dt>Consideration (recorded)</dt><dd>{"₹" + Number(source.registration.considerationAmount).toLocaleString("en-IN")}</dd></>}
+                  {!isPersonSearch && source.registration?.marketValue && <><dt>Market value (recorded)</dt><dd>{"₹" + Number(source.registration.marketValue).toLocaleString("en-IN")}</dd></>}
+                  {!isPersonSearch && source.registration?.documentAvailability && <><dt>Document availability</dt><dd>{source.registration.documentAvailability}</dd></>}
+                  {isPersonSearch ? <><dt>Preview status</dt><dd>Potential candidate · not yet unlocked</dd></> : <><dt>Record type</dt><dd>{source.recordType || "Not supplied"}</dd>
                   <dt>Record status</dt><dd>{source.recordStatus || "Not supplied"}</dd>
                   <dt>Source registry</dt><dd>{source.source || "Not supplied"}</dd>
                   <dt>Published</dt><dd>{formatDate(source.publishedAt)}</dd>
                   <dt>Retrieved</dt><dd>{formatDate(source.retrievedAt)}</dd>
-                  <dt>Access method</dt><dd>{source.accessMethod || "Not supplied"}</dd>
+                  <dt>Access method</dt><dd>{source.accessMethod || "Not supplied"}</dd></>}
                 </dl>
-                {source.teaser && <p className="record-caveat">A possible registration record is indexed. Full Index II details and deed copies are reserved for paid unlock. Checkout and authorised document retrieval are not connected yet.</p>}
-                {source.sourceUrl && <a className="source-link" href={source.sourceUrl} target="_blank" rel="noreferrer">Open source registry <ArrowUp size={13} /></a>}
-                <p className="record-caveat">Index II is a registration summary, not the full registered deed. A copy is shown as available only when an authorised source confirms access. This record is not a legal determination of ownership or title.</p>
+                {!isPersonSearch && source.teaser && <p className="record-caveat">A possible registration record is indexed. Full Index II details and deed copies are reserved for paid unlock. Checkout and authorised document retrieval are not connected yet.</p>}
+                {!isPersonSearch && source.sourceUrl && <a className="source-link" href={source.sourceUrl} target="_blank" rel="noreferrer">Open source registry <ArrowUp size={13} /></a>}
+                {!isPersonSearch && <p className="record-caveat">Index II is a registration summary, not the full registered deed. A copy is shown as available only when an authorised source confirms access. This record is not a legal determination of ownership or title.</p>}
+                {isPersonSearch && <p className="record-caveat">Name-based discovery is informational. It does not verify identity, current ownership or title. Checkout and authorised retrieval are not connected yet.</p>}
               </div>
             );
           })()}
