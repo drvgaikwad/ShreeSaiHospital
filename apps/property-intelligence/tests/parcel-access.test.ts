@@ -37,6 +37,7 @@ test("parcel access requires verified session and active, paid, unrefunded entit
   }, now);
   assert.deepEqual(result, {
     outcome: "ENTITLED",
+    accountId: "account-1",
     parcelId: "internal-parcel-id",
     entitlementId: "entitlement-1",
     purchaseOrderId: "purchase-order-1"
