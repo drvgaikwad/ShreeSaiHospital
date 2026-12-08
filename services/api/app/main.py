@@ -1,21 +1,28 @@
 from fastapi import FastAPI
-from pydantic import BaseModel
+from app.routes.properties import router as properties_router
 
-app = FastAPI(title="India Property Intelligence API", version="0.1.0")
+app = FastAPI(
+    title="India Property Intelligence API",
+    version="0.2.0",
+    description=(
+        "Evidence-led property research API. Search results identify records; "
+        "they do not by themselves establish legal ownership."
+    ),
+)
 
-class Capability(BaseModel):
-    name: str
-    status: str
-    note: str
-
-@app.get("/health")
+@app.get("/health", tags=["system"])
 def health():
     return {"status": "ok", "service": "property-intelligence-api"}
 
-@app.get("/v1/capabilities", response_model=list[Capability])
+@app.get("/v1/capabilities", tags=["system"])
 def capabilities():
     return [
-        Capability(name="property_search", status="scaffold", note="No live land-record connector is configured."),
-        Capability(name="document_extraction", status="planned", note="Uploaded source documents must remain traceable."),
-        Capability(name="ownership_timeline", status="planned", note="Historical events will be retained, not overwritten."),
+        {"name": "property_search", "status": "available_when_database_configured",
+         "note": "Exact identifier and address-text search; no live land-record connector is configured."},
+        {"name": "document_extraction", "status": "planned",
+         "note": "Extracted facts will retain source document and page provenance."},
+        {"name": "ownership_timeline", "status": "planned",
+         "note": "Historical ownership events are append-only and require evidence review."},
     ]
+
+app.include_router(properties_router, prefix="/v1")
