@@ -29,3 +29,6 @@ No artifact is downloadable while QUARANTINED, SCANNED, REJECTED or DELETED. A c
 
 ## Current implementation boundary
 This milestone adds the relational job, artifact and event models, plus the source-policy evaluator and job-creation service. It does not connect a government portal, create a storage bucket, receive file bytes, run OCR, or expose a download endpoint. All Maharashtra government sources remain marked as not connected until their permissions and technical access are confirmed.
+
+
+Idempotent job requests return the job's actual persisted state (queued, manual review, in progress, retrieved, empty, failed or cancelled), rather than implying that a previously processed job is newly queued.
