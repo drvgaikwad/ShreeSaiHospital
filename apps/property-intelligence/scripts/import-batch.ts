@@ -88,13 +88,13 @@ async function main() {
               villageId_surveyNumber_subDivision: {
                 villageId: village.id,
                 surveyNumber: record.surveyNumber,
-                subDivision: record.subDivision ?? null
+                subDivision: record.subDivision ?? ""
               }
             },
             create: {
               villageId: village.id,
               surveyNumber: record.surveyNumber,
-              subDivision: record.subDivision
+              subDivision: record.subDivision ?? ""
             },
             update: {}
           })

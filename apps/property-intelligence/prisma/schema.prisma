@@ -71,6 +71,9 @@ model State {
   name String @unique @db.VarChar(100)
   code String @unique @db.VarChar(10)
   districts District[]
+  sourceBatchId String?
+  sourceBatch GeographyImportBatch? @relation("StateSourceBatch", fields: [sourceBatchId], references: [id])
+  aliases GeographyAlias[] @relation("StateAliases")
 }
 model District {
   id String @id @default(cuid())
@@ -79,7 +82,11 @@ model District {
   code String? @db.VarChar(20)
   state State @relation(fields: [stateId], references: [id])
   talukas Taluka[]
+  sourceBatchId String?
+  sourceBatch GeographyImportBatch? @relation("DistrictSourceBatch", fields: [sourceBatchId], references: [id])
+  aliases GeographyAlias[] @relation("DistrictAliases")
   @@unique([stateId, name])
+  @@unique([stateId, code])
   @@index([code])
 }
 model Taluka {
@@ -89,7 +96,11 @@ model Taluka {
   code String? @db.VarChar(20)
   district District @relation(fields: [districtId], references: [id])
   villages Village[]
+  sourceBatchId String?
+  sourceBatch GeographyImportBatch? @relation("TalukaSourceBatch", fields: [sourceBatchId], references: [id])
+  aliases GeographyAlias[] @relation("TalukaAliases")
   @@unique([districtId, name])
+  @@unique([districtId, code])
   @@index([code])
 }
 model Village {
@@ -100,14 +111,65 @@ model Village {
   language String? @db.VarChar(20)
   taluka Taluka @relation(fields: [talukaId], references: [id])
   parcels PropertyParcel[]
+  sourceBatchId String?
+  sourceBatch GeographyImportBatch? @relation("VillageSourceBatch", fields: [sourceBatchId], references: [id])
+  aliases GeographyAlias[] @relation("VillageAliases")
   @@unique([talukaId, name])
+  @@unique([talukaId, localCode])
   @@index([localCode])
+}
+model GeographyImportBatch {
+  id String @id @default(cuid())
+  sourceRegistryId String
+  accessMethod SourceAccessMethod
+  authorizationReference String? @db.VarChar(500)
+  importedBy String @db.VarChar(160)
+  payloadHash String @db.VarChar(64)
+  stateCode String @db.VarChar(10)
+  districtCode String @db.VarChar(30)
+  sourcePublishedAt DateTime?
+  retrievedAt DateTime
+  recordCount Int
+  createdAt DateTime @default(now())
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  states State[] @relation("StateSourceBatch")
+  districts District[] @relation("DistrictSourceBatch")
+  talukas Taluka[] @relation("TalukaSourceBatch")
+  villages Village[] @relation("VillageSourceBatch")
+  aliases GeographyAlias[]
+  @@index([sourceRegistryId, retrievedAt])
+  @@index([stateCode, districtCode, retrievedAt])
+}
+model GeographyAlias {
+  id String @id @default(cuid())
+  stateId String?
+  districtId String?
+  talukaId String?
+  villageId String?
+  sourceRegistryId String
+  sourceBatchId String
+  language String @db.VarChar(16)
+  script String @db.VarChar(24)
+  name String @db.VarChar(180)
+  normalizedName String @db.VarChar(180)
+  createdAt DateTime @default(now())
+  state State? @relation("StateAliases", fields: [stateId], references: [id], onDelete: Cascade)
+  district District? @relation("DistrictAliases", fields: [districtId], references: [id], onDelete: Cascade)
+  taluka Taluka? @relation("TalukaAliases", fields: [talukaId], references: [id], onDelete: Cascade)
+  village Village? @relation("VillageAliases", fields: [villageId], references: [id], onDelete: Cascade)
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  sourceBatch GeographyImportBatch @relation(fields: [sourceBatchId], references: [id])
+  @@unique([stateId, language, normalizedName])
+  @@unique([districtId, language, normalizedName])
+  @@unique([talukaId, language, normalizedName])
+  @@unique([villageId, language, normalizedName])
+  @@index([normalizedName, language])
 }
 model PropertyParcel {
   id String @id @default(cuid())
   villageId String
   surveyNumber String @db.VarChar(100)
-  subDivision String? @db.VarChar(100)
+  subDivision String @default("") @db.VarChar(100)
   parcelType String? @db.VarChar(50)
   village Village @relation(fields: [villageId], references: [id])
   partyLinks ParcelPersonLink[]
@@ -155,6 +217,8 @@ model SourceRegistry {
   reviewNotes String? @db.Text
   records SourceRecord[]
   importBatches ImportBatch[]
+  geographyBatches GeographyImportBatch[]
+  geographyAliases GeographyAlias[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([stateCode, recordCategory])

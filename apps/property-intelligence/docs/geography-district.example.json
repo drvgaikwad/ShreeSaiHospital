@@ -1,0 +1,17 @@
+{
+ "_templateOnly": true,
+ "sourceRegistryId": "APPROVED_GEOGRAPHY_SOURCE_REGISTRY_ID",
+ "accessMethod": "PERMITTED_PORTAL",
+ "retrievedAt": "2026-12-08T10:00:00.000Z",
+ "sourcePublishedAt": "2026-12-01T00:00:00.000Z",
+ "state": {"code":"OFFICIAL_STATE_CODE","nameEnglish":"State name exactly as published","nameLocal":"Local-language state name"},
+ "district": {
+  "code":"OFFICIAL_DISTRICT_CODE","nameEnglish":"District name exactly as published","nameLocal":"Local-language district name",
+  "talukas":[{
+   "code":"OFFICIAL_SUBDISTRICT_CODE","nameEnglish":"Taluka name","nameLocal":"तालुका नाव",
+   "villages":[{
+    "code":"OFFICIAL_VILLAGE_CODE","nameEnglish":"Revenue village name","nameLocal":"गावाचे नाव"
+   }]
+  }]
+ }
+}
