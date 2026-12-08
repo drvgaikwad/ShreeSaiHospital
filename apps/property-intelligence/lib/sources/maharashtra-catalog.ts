@@ -36,6 +36,26 @@ export type MaharashtraSource = {
 
 export const MAHARASHTRA_SOURCES: MaharashtraSource[] = [
   {
+    id: "MH_COMMON_VILLAGE_MASTER",
+    name: "Maharashtra Common Village Master (LGD web services)",
+    department: "Settlement Commissioner and Director of Land Records, Maharashtra",
+    officialUrl: "https://mahavillages.mahabhumi.gov.in/",
+    evidenceUrl: "https://mahavillages.mahabhumi.gov.in/pdf/LGD%20WebServices.pdf",
+    recordTypes: ["LGD district, taluka and village codes", "Marathi and English administrative names", "Department-specific ePCIS / eFerfar crosswalk services"],
+    searchKeys: ["DISTRICT", "TALUKA", "VILLAGE"],
+    accessMethod: "Published Common Village Master POST web services. The 2022 technical guide documents endpoints on a plain-HTTP IP address; snapshot retrieval is opt-in and requires manual integrity/access review.",
+    status: "ACCESS_REVIEW_REQUIRED",
+    liveConnector: false,
+    coverage: "Published Maharashtra master; portal currently reports 36 districts, 358 talukas and 44,929 villages. Counts must be checked against each retrieved snapshot.",
+    limitations: [
+      "The published endpoint guide is dated 10 October 2022 and uses plain HTTP, so transport integrity is not assured.",
+      "The service is an administrative geography directory, not a parcel geometry or ownership database.",
+      "ePCIS, eFerfar and Census 2011 use separate legacy codes; these must be stored as crosswalks, not substituted for LGD codes.",
+      "No production sync is enabled; fetched files require review before the approved geography importer is run."
+    ],
+    permissionNote: "Confirm current service availability and written access/reuse terms with the department. The snapshot script is disabled unless ALLOW_MH_MASTER_HTTP=true and never writes directly to the database."
+  },
+  {
     id: "MH_MAHABHUMI_GATEWAY",
     name: "Mahabhumi land-record services",
     department: "Revenue Department / Settlement Commissioner, Maharashtra",
