@@ -17,7 +17,7 @@ test("worker claim uses compare-and-set and does not double-claim", async () => 
 
 test("worker completion persists encrypted candidates and parks job for review", async () => {
   const created: Array<Record<string, unknown>> = [];
-  let jobUpdate: Record<string, unknown> | null = null;
+  const state: { jobUpdate?: Record<string, unknown> } = {};
   const db = {
     ocrProcessingJob: {
       findUnique: async () => ({
@@ -29,7 +29,7 @@ test("worker completion persists encrypted candidates and parks job for review",
     $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
       ocrProcessingJob: {
         updateMany: async (args: { data: Record<string, unknown> }) => {
-          jobUpdate = args.data;
+          state.jobUpdate = args.data;
           return { count: 1 };
         }
       },
@@ -51,7 +51,7 @@ test("worker completion persists encrypted candidates and parks job for review",
   });
   assert.equal(result.outcome, "NEEDS_REVIEW");
   if (result.outcome === "NEEDS_REVIEW") assert.ok(result.fieldCount >= 2);
-  assert.equal(jobUpdate?.status, "NEEDS_REVIEW");
+  assert.equal(state.jobUpdate?.status, "NEEDS_REVIEW");
   assert.ok(created.length >= 2);
   assert.ok(created.every((field) => String(field.valueCiphertext).startsWith("enc:")));
   assert.ok(created.every((field) => field.reviewStatus === undefined));
