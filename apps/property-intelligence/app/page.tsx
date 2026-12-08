@@ -8,10 +8,40 @@ import {
 
 type Workspace = "map" | "chat";
 type SearchKind = "person" | "parcel" | "document" | "question" | "unknown";
+type ParcelInfo = {
+  surveyNumber?: string;
+  subDivision?: string;
+  village?: {
+    name?: string;
+    taluka?: {
+      name?: string;
+      district?: { name?: string; state?: { name?: string; code?: string } };
+    };
+  };
+};
+type SourceInfo = {
+  recordId?: string;
+  recordType?: string;
+  recordStatus?: string;
+  source?: string;
+  sourceUrl?: string | null;
+  accessMethod?: string;
+  publishedAt?: string | null;
+  retrievedAt?: string | null;
+  contentHash?: string | null;
+  parcel?: ParcelInfo;
+};
+type DiscoveryRecord = SourceInfo & {
+  recordedPartyRole?: string;
+  roleAsRecorded?: string | null;
+  validFrom?: string | null;
+  validTo?: string | null;
+  sourceRecord?: SourceInfo;
+};
 type SearchResult = {
   status?: string;
   message?: string;
-  results?: Array<Record<string, unknown>>;
+  results?: DiscoveryRecord[];
   requestId?: string;
 };
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string; suggestions?: string[] };
@@ -74,13 +104,23 @@ export default function Home() {
     { id: 1, role: "assistant", text: "Welcome. Search for a person, land parcel or document using the omnibox. I’ll keep the investigation context here as you move between Map and Chat." }
   ]);
   const [mapZoom, setMapZoom] = useState(1);
+  const [selectedRecordId, setSelectedRecordId] = useState("");
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
 
+  const selectedRecord = result?.results?.find((record, index) =>
+    (record.sourceRecord?.recordId || record.recordId || String(index)) === selectedRecordId
+  ) || null;
   const hints = useMemo(() => {
+    if (selectedRecord) return [
+      "What does this specific record establish?",
+      "Can I see the source and retrieval date?",
+      "What other records relate to this survey number?",
+      "Is the original document available?"
+    ];
     if (result?.status === "POSSIBLE_RECORD_MATCHES" || /survey|parcel|gat/i.test(activeSearch)) return propertyHints;
     if (/person/i.test(activeSearch)) return personHints;
     return generalHints;
-  }, [result?.status, activeSearch]);
+  }, [result?.status, activeSearch, selectedRecord]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setHintIndex((current) => (current + 1) % hints.length), 3600);
@@ -100,6 +140,7 @@ export default function Home() {
     setActiveSearch(value);
     setStatusText("");
     setResult(null);
+    setSelectedRecordId("");
     const parsed = parseSearch(value);
 
     if (!parsed.payload) {
@@ -175,6 +216,10 @@ export default function Home() {
   }
 
   const recordCount = result?.results?.length || 0;
+  const sourceOf = (record: DiscoveryRecord) => record.sourceRecord || record;
+  const parcelOf = (record: DiscoveryRecord) => sourceOf(record).parcel;
+  const recordKey = (record: DiscoveryRecord, index: number) => sourceOf(record).recordId || record.recordId || String(index);
+  const formatDate = (value?: string | null) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Not supplied";
 
   return (
     <main className="terra-app">
@@ -245,10 +290,63 @@ export default function Home() {
           ) : (
             <div className="context-empty"><Search size={23} /><b>No active search yet</b><p>Use the omnibox to begin with a person, parcel or document reference.</p></div>
           )}
+          {result?.results && result.results.length > 0 && (
+            <div className="record-results">
+              <div className="record-results-heading">
+                <span className="context-label">INDEXED RECORDS</span>
+                <span className="record-count">{result.results.length}</span>
+              </div>
+              {result.results.map((record, index) => {
+                const source = sourceOf(record);
+                const parcel = parcelOf(record);
+                const key = recordKey(record, index);
+                const selected = selectedRecordId === key;
+                const place = [parcel?.village?.name, parcel?.village?.taluka?.name, parcel?.village?.taluka?.district?.name].filter(Boolean).join(", ");
+                return (
+                  <button key={key} type="button" className={selected ? "record-result selected" : "record-result"} onClick={() => setSelectedRecordId(key)}>
+                    <span className="record-result-icon"><FileSearch size={17} /></span>
+                    <span className="record-result-copy">
+                      <b>{source.recordType || "Property record"}</b>
+                      <small>{parcel?.surveyNumber ? `Survey ${parcel.surveyNumber}${parcel.subDivision ? `/${parcel.subDivision}` : ""}` : record.roleAsRecorded || record.recordedPartyRole || "Person-related record"}</small>
+                      <small>{place || source.source || "Source details available"}</small>
+                    </span>
+                    <ChevronRight size={15} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {selectedRecord && (() => {
+            const source = sourceOf(selectedRecord);
+            const parcel = parcelOf(selectedRecord);
+            const location = parcel?.village?.taluka?.district;
+            return (
+              <div className="selected-record-card">
+                <div className="selected-record-title"><FileText size={17} /><b>Selected record details</b></div>
+                <dl>
+                  {parcel?.surveyNumber && <><dt>Survey / Gat number</dt><dd>{parcel.surveyNumber}{parcel.subDivision ? `/${parcel.subDivision}` : ""}</dd></>}
+                  {parcel?.village?.name && <><dt>Village</dt><dd>{parcel.village.name}</dd></>}
+                  {parcel?.village?.taluka?.name && <><dt>Taluka</dt><dd>{parcel.village.taluka.name}</dd></>}
+                  {location?.name && <><dt>District</dt><dd>{location.name}</dd></>}
+                  {location?.state?.name && <><dt>State</dt><dd>{location.state.name}</dd></>}
+                  {selectedRecord.roleAsRecorded && <><dt>Party role as recorded</dt><dd>{selectedRecord.roleAsRecorded}</dd></>}
+                  {selectedRecord.recordedPartyRole && <><dt>Mapped party role</dt><dd>{selectedRecord.recordedPartyRole.replaceAll("_", " ")}</dd></>}
+                  <dt>Record type</dt><dd>{source.recordType || "Not supplied"}</dd>
+                  <dt>Record status</dt><dd>{source.recordStatus || "Not supplied"}</dd>
+                  <dt>Source registry</dt><dd>{source.source || "Not supplied"}</dd>
+                  <dt>Published</dt><dd>{formatDate(source.publishedAt)}</dd>
+                  <dt>Retrieved</dt><dd>{formatDate(source.retrievedAt)}</dd>
+                  <dt>Access method</dt><dd>{source.accessMethod || "Not supplied"}</dd>
+                </dl>
+                {source.sourceUrl && <a className="source-link" href={source.sourceUrl} target="_blank" rel="noreferrer">Open source registry <ArrowUp size={13} /></a>}
+                <p className="record-caveat">This is a source-indexed record summary. It is not a certified extract or a legal determination of ownership or title.</p>
+              </div>
+            );
+          })()}
           <div className="context-suggestions">
-            <span className="context-label">QUESTIONS TO EXPLORE</span>
-            {(result?.status === "POSSIBLE_RECORD_MATCHES" ? contextualQuestions : propertyHints.slice(0, 3)).map((item) => (
-              <button key={item} type="button" className="context-question" onClick={() => chooseSuggestion(item)}>{item}<ChevronRight size={15} /></button>
+            <span className="context-label">{selectedRecord ? "QUESTIONS ABOUT THIS RECORD" : "QUESTIONS TO EXPLORE"}</span>
+            {(selectedRecord ? hints : result?.status === "POSSIBLE_RECORD_MATCHES" ? contextualQuestions : propertyHints.slice(0, 3)).slice(0, 4).map((item) => (
+              <button key={item} type="button" className="context-question" onClick={() => { chooseSuggestion(item); setWorkspace("chat"); }}>{item}<ChevronRight size={15} /></button>
             ))}
           </div>
           <div className="source-note"><ShieldCheck size={16} /><span>Source-backed results only. No inferred ownership claims.</span></div>
