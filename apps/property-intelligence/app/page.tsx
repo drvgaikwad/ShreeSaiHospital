@@ -29,6 +29,7 @@ type SourceInfo = {
   publishedAt?: string | null;
   retrievedAt?: string | null;
   contentHash?: string | null;
+  teaser?: boolean;
   parcel?: ParcelInfo;
   registration?: { indexType?: string; registrationNumber?: string | null; documentNumber?: string | null; registrationYear?: number | null; subRegistrarOffice?: string | null; instrumentType?: string | null; executionDate?: string | null; registrationDate?: string | null; considerationAmount?: string | null; marketValue?: string | null; currency?: string; documentAvailability?: string | null };
 };
@@ -357,6 +358,7 @@ export default function Home() {
                   <dt>Retrieved</dt><dd>{formatDate(source.retrievedAt)}</dd>
                   <dt>Access method</dt><dd>{source.accessMethod || "Not supplied"}</dd>
                 </dl>
+                {source.teaser && <p className="record-caveat">A possible registration record is indexed. Full Index II details and deed copies are reserved for paid unlock. Checkout and authorised document retrieval are not connected yet.</p>}
                 {source.sourceUrl && <a className="source-link" href={source.sourceUrl} target="_blank" rel="noreferrer">Open source registry <ArrowUp size={13} /></a>}
                 <p className="record-caveat">Index II is a registration summary, not the full registered deed. A copy is shown as available only when an authorised source confirms access. This record is not a legal determination of ownership or title.</p>
               </div>
