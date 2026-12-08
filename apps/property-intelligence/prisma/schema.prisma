@@ -353,6 +353,7 @@ model SourceRecord {
   partyLinks ParcelPersonLink[]
   nameVariants PersonNameVariant[]
   registrationDetail RegistrationDetail?
+  documentArtifacts DocumentArtifact[]
   @@unique([sourceRegistryId, externalRecordKey, contentHash])
   @@index([parcelId, retrievedAt])
   @@index([recordType, status])
@@ -645,6 +646,7 @@ model DocumentArtifact {
   retentionUntil DateTime?
   createdAt DateTime @default(now())
   retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Restrict)
+  sourceRecord SourceRecord? @relation(fields: [sourceRecordId], references: [id], onDelete: Restrict)
   account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
   parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
   sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id], onDelete: Restrict)
