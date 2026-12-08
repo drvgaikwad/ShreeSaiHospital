@@ -192,7 +192,7 @@ export default function Home() {
         : count
           ? `The approved indexed sources returned ${count} possible record match(es). These are informational matches only, not proof of identity, ownership or title. Review the source and retrieval details before drawing conclusions.`
           : found.message || "No matching records were found in the currently approved indexed sources. This does not mean that no government record exists.";
-      addAssistantMessage(responseText, parsed.kind === "person" ? personHints.slice(0, 3) : propertyHints.slice(0, 3));
+      addAssistantMessage(responseText, parsed.kind === "person" ? personHints.slice(0, 3) : parsed.kind === "registration" ? ["Show the Index II details", "Is the full registered deed available?", "Find other registrations for this survey number"] : propertyHints.slice(0, 3));
       setWorkspace("chat");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Search could not be completed.";
@@ -315,7 +315,7 @@ export default function Home() {
                     <span className="record-result-icon"><FileSearch size={17} /></span>
                     <span className="record-result-copy">
                       <b>{source.recordType || "Property record"}</b>
-                      <small>{parcel?.surveyNumber ? `Survey ${parcel.surveyNumber}${parcel.subDivision ? `/${parcel.subDivision}` : ""}` : record.roleAsRecorded || record.recordedPartyRole || "Person-related record"}</small>
+                      <small>{source.registration?.registrationNumber ? "Index II " + source.registration.registrationNumber + (source.registration.registrationYear ? "/" + source.registration.registrationYear : "") : parcel?.surveyNumber ? "Survey " + parcel.surveyNumber + (parcel.subDivision ? "/" + parcel.subDivision : "") : record.roleAsRecorded || record.recordedPartyRole || "Person-related record"}</small>
                       <small>{place || source.source || "Source details available"}</small>
                     </span>
                     <ChevronRight size={15} />
@@ -339,6 +339,15 @@ export default function Home() {
                   {location?.state?.name && <><dt>State</dt><dd>{location.state.name}</dd></>}
                   {selectedRecord.roleAsRecorded && <><dt>Party role as recorded</dt><dd>{selectedRecord.roleAsRecorded}</dd></>}
                   {selectedRecord.recordedPartyRole && <><dt>Mapped party role</dt><dd>{selectedRecord.recordedPartyRole.replaceAll("_", " ")}</dd></>}
+                  {source.registration?.documentNumber && <><dt>Document number</dt><dd>{source.registration.documentNumber}</dd></>}
+                  {source.registration?.registrationYear && <><dt>Registration year</dt><dd>{source.registration.registrationYear}</dd></>}
+                  {source.registration?.subRegistrarOffice && <><dt>Sub-Registrar Office</dt><dd>{source.registration.subRegistrarOffice}</dd></>}
+                  {source.registration?.instrumentType && <><dt>Instrument type</dt><dd>{source.registration.instrumentType}</dd></>}
+                  {source.registration?.registrationDate && <><dt>Registration date</dt><dd>{formatDate(source.registration.registrationDate)}</dd></>}
+                  {source.registration?.executionDate && <><dt>Execution date</dt><dd>{formatDate(source.registration.executionDate)}</dd></>}
+                  {source.registration?.considerationAmount && <><dt>Consideration (recorded)</dt><dd>{"₹" + Number(source.registration.considerationAmount).toLocaleString("en-IN")}</dd></>}
+                  {source.registration?.marketValue && <><dt>Market value (recorded)</dt><dd>{"₹" + Number(source.registration.marketValue).toLocaleString("en-IN")}</dd></>}
+                  {source.registration?.documentAvailability && <><dt>Document availability</dt><dd>{source.registration.documentAvailability}</dd></>}
                   <dt>Record type</dt><dd>{source.recordType || "Not supplied"}</dd>
                   <dt>Record status</dt><dd>{source.recordStatus || "Not supplied"}</dd>
                   <dt>Source registry</dt><dd>{source.source || "Not supplied"}</dd>
@@ -347,7 +356,7 @@ export default function Home() {
                   <dt>Access method</dt><dd>{source.accessMethod || "Not supplied"}</dd>
                 </dl>
                 {source.sourceUrl && <a className="source-link" href={source.sourceUrl} target="_blank" rel="noreferrer">Open source registry <ArrowUp size={13} /></a>}
-                <p className="record-caveat">This is a source-indexed record summary. It is not a certified extract or a legal determination of ownership or title.</p>
+                <p className="record-caveat">Index II is a registration summary, not the full registered deed. A copy is shown as available only when an authorised source confirms access. This record is not a legal determination of ownership or title.</p>
               </div>
             );
           })()}
