@@ -155,7 +155,7 @@ export async function processVerifiedPayment(
       };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    return classifyTransactionError(db, error, notification.provider, notification.providerEventId);
+    return classifyTransactionError(db, error, notification.provider, notification.providerEventId, notification.payloadHash);
   }
 }
 
@@ -272,7 +272,8 @@ async function classifyTransactionError(
   db: PrismaClient,
   error: unknown,
   provider: string,
-  providerEventId: string
+  providerEventId: string,
+  payloadHash: string
 ): Promise<PaymentProcessingResult> {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
@@ -280,10 +281,7 @@ async function classifyTransactionError(
         where: { provider_providerEventId: { provider, providerEventId } },
         select: { id: true, payloadHash: true }
       }).catch(() => null);
-      if (existing && existing.payloadHash === (await db.paymentWebhookEvent.findUnique({
-        where: { provider_providerEventId: { provider, providerEventId } },
-        select: { payloadHash: true }
-      }).catch(() => null))?.payloadHash) return { outcome: "DUPLICATE_EVENT" };
+      if (existing?.payloadHash === payloadHash) return { outcome: "DUPLICATE_EVENT" };
       if (existing) return { outcome: "MANUAL_REVIEW", reason: "EVENT_ID_PAYLOAD_CONFLICT" };
       return { outcome: "MANUAL_REVIEW", reason: "UNIQUE_CONSTRAINT_CONFLICT" };
     }
