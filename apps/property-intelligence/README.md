@@ -82,3 +82,20 @@ The loader does not fetch URLs or bypass CAPTCHA. Obtain current data through ap
 
 ## Source-backed person name variants
 If an approved source explicitly prints the same party name in multiple scripts or languages, include those exact spellings in `parties[].nameVariants` with a language code. Each variant is encrypted, indexed with a keyed HMAC token, and tied to the source record. Discovery checks the primary spelling and recorded variants. It never guesses transliterations or merges two person entities because their names resemble one another.
+
+## Maharashtra registration records: Index II and registered documents
+
+The data model now supports structured registration metadata linked to an official village and source record. It can retain Index II type, registration/document number, registration year, Sub-Registrar office, instrument type, execution and registration dates, recorded consideration/market value, document availability, and an encrypted document-access reference. Registration records may also link to a survey/Gat parcel and separately indexed party roles.
+
+The omnibox accepts these search forms:
+
+- `Index II: survey 694 | Ghatnandra` — property-number search within a village.
+- `Index II: 123/2020 | Ghatnandra` — an indexed registration reference within a village.
+- `registration: 123/2020 | Ghatnandra` — same registration-reference lookup.
+- `document: reference` — secure intake only; direct document retrieval is not yet connected.
+
+For Maharashtra IGR e-Search, the department guidance describes property-number searches using village and property number, and document-number searches using document number, registration year and Sub-Registrar office. Its citizen helpline guide says the e-Search facility does not search by a person name. Our independent name-and-village discovery is a separate search over approved indexed sources; it must not be represented as a native IGR person-name search.
+
+Index II is a registration index/summary, not the complete registered deed and not a conclusive title certificate. A full document is available only when the source explicitly provides it or it is retrieved through an authorised customer/government process. Preserve the government document ID, payment receipt/GRN, source and retrieval audit separately; do not automate CAPTCHA or bypass portal controls.
+
+The current registration schema, importer and discovery endpoint are data-model/search foundations only. No IGR portal is queried by the app yet. Do not enable a source registry until its current access terms, permitted workflow, fees, retention, rate limits and authorisation are reviewed.
