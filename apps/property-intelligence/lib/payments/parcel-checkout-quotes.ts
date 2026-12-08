@@ -70,6 +70,24 @@ export async function createParcelCheckoutQuote(
   }
   if (entitlement) return { outcome: "PRIOR_ENTITLEMENT_REQUIRES_REVIEW" };
 
+  await db.parcelCheckoutQuote.updateMany({
+    where: { accountId: customer.accountId, parcelId: resolved.parcelId, status: "ACTIVE", expiresAt: { lte: now } },
+    data: { status: "EXPIRED" }
+  });
+  const activeParcelQuote = await db.parcelCheckoutQuote.findFirst({
+    where: { accountId: customer.accountId, parcelId: resolved.parcelId, status: "ACTIVE", expiresAt: { gt: now } }
+  });
+  if (activeParcelQuote) {
+    return {
+      outcome: "QUOTE_REUSED",
+      quoteId: activeParcelQuote.id,
+      amountPaise: activeParcelQuote.amountPaise,
+      currency: "INR",
+      priceVersion: activeParcelQuote.priceVersion,
+      expiresAt: activeParcelQuote.expiresAt
+    };
+  }
+
   const priorQuote = await db.parcelCheckoutQuote.findUnique({ where: { discoveryTokenHash: tokenHash } });
   if (priorQuote) return { outcome: "TEASER_ALREADY_QUOTED" };
 
