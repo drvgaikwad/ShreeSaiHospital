@@ -23,6 +23,9 @@ export default function Home() {
   const [survey, setSurvey] = useState("");
   const [documentRef, setDocumentRef] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [apiMessage, setApiMessage] = useState("");
+  const [requestId, setRequestId] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
 
   const valid = useMemo(() => {
@@ -34,11 +37,38 @@ export default function Home() {
   function changeMode(next: SearchMode) {
     setMode(next);
     setSubmitted(false);
+    setApiMessage("");
+    setRequestId("");
   }
 
-  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+  async function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (valid) setSubmitted(true);
+    if (!valid || busy) return;
+    setBusy(true);
+    setSubmitted(false);
+    setApiMessage("");
+    const payload = mode === "person"
+      ? { type: "person", name, village, district }
+      : mode === "parcel"
+        ? { type: "parcel", village, surveyNumber: survey, district }
+        : { type: "document", documentReference: documentRef };
+    try {
+      const response = await fetch("/api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Search request could not be submitted.");
+      setRequestId(result.requestId || "");
+      setApiMessage(result.message || "Request received.");
+      setSubmitted(true);
+    } catch (error) {
+      setApiMessage(error instanceof Error ? error.message : "Unable to contact the search service.");
+      setSubmitted(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -118,13 +148,13 @@ export default function Home() {
             </div>}
             <div className="form-footer">
               <span className="helper"><CircleHelp size={15} /> {modes.find(m => m.id === mode)?.detail}</span>
-              <button className="search-submit" type="submit" disabled={!valid}>Search records <Search size={17} /></button>
+              <button className="search-submit" type="submit" disabled={!valid || busy}>{busy ? "Submitting…" : "Search records"} <Search size={17} /></button>
             </div>
           </form>
 
           {submitted && <div className="demo-result" role="status">
             <div className="result-icon"><Sparkles size={20} /></div>
-            <div className="result-copy"><b>Search request prepared</b><p>This prototype is not connected to government record sources yet. No owner identity or property match has been retrieved or verified.</p><span>Next development step: connect authorised source adapters and return source-linked results.</span></div>
+            <div className="result-copy"><b>{requestId ? "Search request received" : "Search service response"}</b><p>{apiMessage}</p>{requestId && <span>Reference: {requestId}. No government records have been queried yet.</span>}</div>
             <button className="close-result" aria-label="Close result" onClick={() => setSubmitted(false)}><X size={17} /></button>
           </div>}
         </div>

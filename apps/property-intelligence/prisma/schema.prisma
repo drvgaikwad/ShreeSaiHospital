@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SearchType {
+  PERSON
+  PARCEL
+  DOCUMENT
+}
+
+enum SearchStatus {
+  RECEIVED
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model SearchRequest {
+  id                String       @id @default(cuid())
+  searchType        SearchType
+  status            SearchStatus @default(RECEIVED)
+  // Sensitive search inputs are encrypted by the API before storage.
+  payloadCiphertext String       @db.Text
+  payloadIv         String       @db.VarChar(32)
+  payloadTag        String       @db.VarChar(32)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  events            SearchEvent[]
+
+  @@index([searchType, createdAt])
+  @@index([status, createdAt])
+}
+
+model SearchEvent {
+  id              String        @id @default(cuid())
+  searchRequestId String
+  eventType       String        @db.VarChar(60)
+  detail          String?       @db.VarChar(500)
+  createdAt       DateTime      @default(now())
+  searchRequest   SearchRequest @relation(fields: [searchRequestId], references: [id], onDelete: Cascade)
+
+  @@index([searchRequestId, createdAt])
+}

@@ -1,14 +1,18 @@
 {
   "name": "property-intelligence-web",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@prisma/client": "^6.16.2",
     "next": "^15.5.6",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
@@ -20,6 +24,7 @@
     "@types/react-dom": "^19.1.9",
     "eslint": "^9.35.0",
     "eslint-config-next": "^15.5.6",
+    "prisma": "^6.16.2",
     "typescript": "^5.9.2"
   }
 }
