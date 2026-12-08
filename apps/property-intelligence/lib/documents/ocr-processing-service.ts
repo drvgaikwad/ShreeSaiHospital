@@ -4,7 +4,8 @@ import { analyseOcrPages, type OcrPage } from "./document-intelligence";
 import {
   classifyPropertyDocument,
   validateExtractedField,
-  type ExtractedFieldCandidate
+  type ExtractedFieldCandidate,
+  isBoundedOcrPageSet
 } from "./document-processing-policy";
 
 type Ciphertext = { ciphertext: string; iv: string; tag: string };
@@ -91,11 +92,12 @@ export async function completeOcrProcessingJob(
     encrypt: EncryptValue;
   },
   now = new Date()
-): Promise<{ outcome: "NEEDS_REVIEW"; fieldCount: number } | { outcome: "JOB_NOT_PROCESSING" | "NO_VALID_PAGES" }> {
+): Promise<{ outcome: "NEEDS_REVIEW"; fieldCount: number } | { outcome: "JOB_NOT_PROCESSING" | "NO_VALID_PAGES" | "INPUT_LIMIT_EXCEEDED" }> {
   if (!input.jobId || !/^[A-Za-z0-9._-]{1,80}$/.test(input.engine)
       || !/^[A-Za-z0-9._-]{1,80}$/.test(input.engineVersion)) return { outcome: "JOB_NOT_PROCESSING" };
   const pages = input.pages.filter((page) => Number.isInteger(page.pageNumber) && page.pageNumber > 0 && typeof page.text === "string");
   if (pages.length === 0) return { outcome: "NO_VALID_PAGES" };
+  if (!isBoundedOcrPageSet(pages)) return { outcome: "INPUT_LIMIT_EXCEEDED" };
   const job = await db.ocrProcessingJob.findUnique({
     where: { id: input.jobId },
     select: { id: true, status: true, artifact: { select: { status: true, malwareScanResult: true } } }
@@ -129,6 +131,12 @@ export async function completeOcrProcessingJob(
   const encryptedFields = valid.map((field) => {
     const value = input.encrypt(field.value);
     const evidence = input.encrypt(field.evidence);
+    for (const encrypted of [value, evidence]) {
+      if (!encrypted.ciphertext || encrypted.ciphertext.length > 100_000
+          || !encrypted.iv || encrypted.iv.length > 32 || !encrypted.tag || encrypted.tag.length > 32) {
+        throw new Error("INVALID_ENCRYPTION_ADAPTER_OUTPUT");
+      }
+    }
     return {
       fieldType: field.fieldType,
       valueCiphertext: value.ciphertext, valueIv: value.iv, valueTag: value.tag,
