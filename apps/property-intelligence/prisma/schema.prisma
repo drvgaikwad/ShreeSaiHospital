@@ -221,6 +221,8 @@ model PropertyParcel {
   entitlements ParcelEntitlement[]
   discoveryTokens ParcelDiscoveryToken[]
   checkoutQuotes ParcelCheckoutQuote[]
+  documentRetrievalJobs DocumentRetrievalJob[]
+  documentArtifacts DocumentArtifact[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([villageId, surveyNumber, subDivision])
@@ -301,6 +303,8 @@ model SourceRegistry {
   geographyAliases GeographyAlias[]
   geographyCodes GeographyExternalCode[]
   parcelGeometries ParcelGeometry[]
+  documentRetrievalJobs DocumentRetrievalJob[]
+  documentArtifacts DocumentArtifact[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([stateCode, recordCategory])
@@ -443,6 +447,8 @@ model CustomerAccount {
   parcelPurchases ParcelPurchaseOrder[]
   parcelEntitlements ParcelEntitlement[]
   checkoutQuotes ParcelCheckoutQuote[]
+  documentRetrievalJobs DocumentRetrievalJob[]
+  documentArtifacts DocumentArtifact[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([createdAt])
@@ -482,6 +488,7 @@ model ParcelPurchaseOrder {
   webhookEvents PaymentWebhookEvent[]
   checkoutQuote ParcelCheckoutQuote? @relation(fields: [checkoutQuoteId], references: [id], onDelete: Restrict)
   checkoutQuoteId String? @unique
+  documentRetrievalJobs DocumentRetrievalJob[]
   @@index([accountId, createdAt])
   @@index([parcelId, status])
 }
@@ -563,4 +570,96 @@ model ParcelCheckoutQuote {
   purchaseOrder ParcelPurchaseOrder?
   @@index([accountId, status, expiresAt])
   @@index([parcelId, createdAt])
+}
+
+
+enum DocumentRetrievalStatus {
+  QUEUED
+  AUTHORIZATION_REQUIRED
+  IN_PROGRESS
+  RETRIEVED
+  EMPTY
+  FAILED
+  CANCELLED
+  MANUAL_REVIEW
+}
+
+enum DocumentArtifactStatus {
+  QUARANTINED
+  SCANNED
+  AVAILABLE
+  REJECTED
+  DELETED
+}
+
+model DocumentRetrievalJob {
+  id String @id @default(cuid())
+  accountId String
+  parcelId String
+  purchaseOrderId String
+  sourceRegistryId String
+  requestedRecordType String @db.VarChar(80)
+  accessMethod SourceAccessMethod
+  authorizationReference String? @db.VarChar(500)
+  customerAuthorizationConfirmedAt DateTime?
+  idempotencyKey String @db.VarChar(128)
+  status DocumentRetrievalStatus @default(QUEUED)
+  operatorNote String? @db.VarChar(1000)
+  failureCode String? @db.VarChar(80)
+  startedAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
+  purchaseOrder ParcelPurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id], onDelete: Restrict)
+  artifacts DocumentArtifact[]
+  events DocumentRetrievalEvent[]
+  @@unique([accountId, idempotencyKey])
+  @@index([accountId, createdAt])
+  @@index([parcelId, status])
+  @@index([sourceRegistryId, status])
+  @@index([status, createdAt])
+}
+
+model DocumentArtifact {
+  id String @id @default(cuid())
+  retrievalJobId String
+  accountId String
+  parcelId String
+  sourceRegistryId String
+  sourceRecordId String?
+  storageObjectKey String @db.VarChar(512)
+  originalFileName String? @db.VarChar(240)
+  mimeType String @db.VarChar(100)
+  byteSize BigInt
+  sha256 String @db.VarChar(64)
+  status DocumentArtifactStatus @default(QUARANTINED)
+  encryptionKeyVersion String @db.VarChar(80)
+  malwareScanResult String? @db.VarChar(40)
+  scannedAt DateTime?
+  availableAt DateTime?
+  sourcePublishedAt DateTime?
+  retrievedAt DateTime @default(now())
+  retentionUntil DateTime?
+  createdAt DateTime @default(now())
+  retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Restrict)
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id], onDelete: Restrict)
+  @@index([accountId, status, retrievedAt])
+  @@index([parcelId, retrievedAt])
+  @@index([retrievalJobId, status])
+  @@index([sourceRegistryId, retrievedAt])
+}
+
+model DocumentRetrievalEvent {
+  id String @id @default(cuid())
+  retrievalJobId String
+  eventType String @db.VarChar(60)
+  detail String? @db.VarChar(500)
+  createdAt DateTime @default(now())
+  retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Cascade)
+  @@index([retrievalJobId, createdAt])
 }
