@@ -54,7 +54,7 @@ export async function processVerifiedPayment(
   db: Database,
   notification: ProviderPaymentNotification
 ): Promise<PaymentProcessingResult> {
-  if (!validNotification(notification)) return { outcome: "REJECTED", reason: "INVALID_NOTIFICATION" };
+  if (!validNotification(notification) || !validOpaqueId(notification.providerOrderId)) return { outcome: "REJECTED", reason: "INVALID_NOTIFICATION" };
 
   try {
     return await db.$transaction(async (tx) => {
@@ -278,9 +278,13 @@ async function classifyTransactionError(
     if (error.code === "P2002") {
       const existing = await db.paymentWebhookEvent.findUnique({
         where: { provider_providerEventId: { provider, providerEventId } },
-        select: { id: true }
+        select: { id: true, payloadHash: true }
       }).catch(() => null);
-      if (existing) return { outcome: "DUPLICATE_EVENT" };
+      if (existing && existing.payloadHash === (await db.paymentWebhookEvent.findUnique({
+        where: { provider_providerEventId: { provider, providerEventId } },
+        select: { payloadHash: true }
+      }).catch(() => null))?.payloadHash) return { outcome: "DUPLICATE_EVENT" };
+      if (existing) return { outcome: "MANUAL_REVIEW", reason: "EVENT_ID_PAYLOAD_CONFLICT" };
       return { outcome: "MANUAL_REVIEW", reason: "UNIQUE_CONSTRAINT_CONFLICT" };
     }
     if (error.code === "P2034") return { outcome: "RETRY", reason: "SERIALIZATION_CONFLICT" };
