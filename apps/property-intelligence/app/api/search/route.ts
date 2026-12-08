@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 type SearchBody =
   | { type: "person"; name: string; village: string; district?: string }
   | { type: "parcel"; village: string; surveyNumber: string; district?: string }
-  | { type: "document"; documentReference: string };
+  | { type: "document"; documentReference: string }
+  | { type: "registration"; village: string; district?: string; registrationNumber?: string; documentNumber?: string; registrationYear?: number; surveyNumber?: string; subRegistrarOffice?: string };
 
 const clean = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -42,6 +43,18 @@ export async function POST(request: NextRequest) {
     }
     type = SearchType.PARCEL;
     payload = { village, surveyNumber, district };
+  } else if (body?.type === "registration") {
+    const village = clean(body.village, 160);
+    const district = clean(body.district, 120);
+    const registrationNumber = clean(body.registrationNumber, 120);
+    const documentNumber = clean(body.documentNumber, 120);
+    const surveyNumber = clean(body.surveyNumber, 100);
+    const subRegistrarOffice = clean(body.subRegistrarOffice, 180);
+    const registrationYear = Number(body.registrationYear);
+    if (village.length < 2 || (!registrationNumber && !documentNumber && !surveyNumber)) return NextResponse.json({ error: "Enter a village and at least one Index II/document number or survey/Gat number." }, { status: 400 });
+    if (body.registrationYear !== undefined && (!Number.isInteger(registrationYear) || registrationYear < 1800 || registrationYear > 2200)) return NextResponse.json({ error: "Enter a valid registration year." }, { status: 400 });
+    type = SearchType.REGISTRATION;
+    payload = { village, district, registrationNumber, documentNumber, surveyNumber, subRegistrarOffice, ...(body.registrationYear !== undefined ? { registrationYear: String(registrationYear) } : {}) };
   } else if (body?.type === "document") {
     const documentReference = clean(body.documentReference, 160);
     if (documentReference.length < 3) {
