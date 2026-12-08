@@ -19,6 +19,9 @@ CREATE UNIQUE INDEX "ParcelCheckoutQuote_discoveryTokenHash_key" ON "ParcelCheck
 CREATE UNIQUE INDEX "ParcelCheckoutQuote_idempotencyKey_key" ON "ParcelCheckoutQuote"("idempotencyKey");
 CREATE INDEX "ParcelCheckoutQuote_accountId_status_expiresAt_idx" ON "ParcelCheckoutQuote"("accountId", "status", "expiresAt");
 CREATE INDEX "ParcelCheckoutQuote_parcelId_createdAt_idx" ON "ParcelCheckoutQuote"("parcelId", "createdAt");
+-- Prevent two simultaneous active quotes for the same customer + parcel.
+CREATE UNIQUE INDEX "ParcelCheckoutQuote_one_active_per_customer_parcel_key"
+ON "ParcelCheckoutQuote"("accountId", "parcelId") WHERE "status" = 'ACTIVE';
 ALTER TABLE "ParcelCheckoutQuote" ADD CONSTRAINT "ParcelCheckoutQuote_accountId_fkey"
 FOREIGN KEY ("accountId") REFERENCES "CustomerAccount"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "ParcelCheckoutQuote" ADD CONSTRAINT "ParcelCheckoutQuote_parcelId_fkey"
