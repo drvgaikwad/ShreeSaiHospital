@@ -224,7 +224,7 @@ model ParcelGeometry {
   importBatchId String?
   sourceFeatureKey String? @db.VarChar(180)
   geometryType String @db.VarChar(30)
-  geometry GeoJson @db.JsonB
+  geometry Json @db.JsonB
   crs String @default("EPSG:4326") @db.VarChar(40)
   minLongitude Float
   minLatitude Float
