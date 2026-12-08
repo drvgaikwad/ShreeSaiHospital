@@ -5,8 +5,8 @@ Independent India-wide property-record discovery platform. Maharashtra is the fi
 ## Current implementation
 - Responsive Next.js application with person, parcel, and document-reference search entry points.
 - Search API validates inputs and encrypts submitted payloads with AES-256-GCM before persistence.
-- PostgreSQL/Prisma schema for geography, parcels, person entities, source records, source provenance, party relationships, import batches, audit events, and discovery runs.
-- Person and parcel discovery searches only enabled, terms-reviewed indexed sources and are scoped to the entered village.
+- PostgreSQL/Prisma schema for geography, parcels (including optional official ULPIN), person entities, source records, source provenance, party relationships, import batches, audit events, and discovery runs.
+- Person and parcel discovery searches only enabled, terms-reviewed indexed sources. Parcel discovery supports village + survey/Gat or exact source-verified ULPIN.
 - A bounded import-batch contract and private operator CLI importer are available; there is no public ingestion endpoint.
 - Importer checks source approval and access-method agreement, requires an existing official geography hierarchy, encrypts names and document references, uses keyed name tokens, skips exact duplicate versions, and retains changed source versions as superseded records.
 - Search intake is not yet connected to government portals, document retrieval, payments, or an AI provider.
@@ -51,8 +51,14 @@ Before enabling a source, document its operator, official URL, record categories
 ## Environment and production readiness
 Configure DATABASE_URL and a randomly generated 32-byte hex DATA_ENCRYPTION_KEY. Configure SEARCH_TOKEN_KEY with at least 32 random bytes. Keep secrets out of Git. Production requires managed secret storage, key rotation, access controls, authentication, abuse protection, retention/deletion procedures, and security review.
 
+## Maharashtra government source plan
+
+See [Maharashtra IGR, Mahabhumi and ULPIN connector plan](docs/maharashtra-source-connectors.md). No live government portal adapter is connected or enabled yet. Public portals are not assumed to expose APIs; connectors require reviewed access terms and an authorised workflow.
+
+ULPIN is stored as an exact string, not a number. Maharashtra's 2022 GR describes an 11-digit state procedure, while national ULPIN material describes a 14-character alphanumeric identifier. Do not hard-code a universal length or generate an identifier locally. Only import an identifier supplied by an authoritative source and link it to a parcel record.
+
 ## Next milestones
-1. Load approved Maharashtra state/district/taluka/village master data with provenance.
+1. Complete ULPIN import/search validation and load approved Maharashtra state/district/taluka/village master data with provenance.
 2. Build source-specific adapters only after terms and access permissions are reviewed.
 3. Add Marathi/English normalisation and transliteration aliases with provenance.
 4. Add evidence-based discovery and duplicate resolution.
