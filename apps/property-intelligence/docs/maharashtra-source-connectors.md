@@ -209,3 +209,9 @@ Required JSON shape:
 Supported `matchMethod` values are `EXACT_CODE_AND_PARENT`, `EXACT_NAME_AND_PARENT`, `MANUAL_DOCUMENT_REVIEW`, and `OFFICIAL_CROSSWALK`. The importer validates the target entity type, its state and district ancestry, source registry approval, source namespace, duplicate codes in a file, and records approved/unresolved counts on the geography import batch. The sample IDs and codes above are illustrative only; do not import them.
 
 Do not populate this crosswalk from a guessed endpoint or from name similarity alone. First obtain the current department service response format and written access/reuse terms. Where a legacy code cannot be matched uniquely and evidentially, leave it unresolved.
+
+## Privacy boundary for person-name discovery
+
+Person-name discovery responses are locality-only teasers. The API deduplicates candidate parcels internally and returns an opaque per-response candidate reference plus village/taluka/district/state labels. It does not return the matched person's parcel association, internal parcel ID, survey/Gat number, ULPIN, party role, source-record ID, or source document reference in the unpaid response. The client similarly presents a candidate-area preview and does not display parcel identifiers before unlock.
+
+This is a product access boundary, not a claim that a name match is a verified identity or ownership fact. The current map canvas is still illustrative; actual candidate map markers require an approved geometry source and reviewed parcel geometry before coordinates or boundaries can be shown.
