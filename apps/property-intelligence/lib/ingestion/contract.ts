@@ -19,6 +19,7 @@ export type NormalizedImportRecord = {
   village: string;
   surveyNumber?: string;
   subDivision?: string;
+  ulpin?: string;
   sourcePublishedAt?: string;
   sourceDocumentReference?: string;
   registration?: { indexType?: string; registrationNumber?: string; documentNumber?: string; registrationYear?: number; subRegistrarOffice?: string; instrumentType?: string; executionDate?: string; registrationDate?: string; considerationAmount?: number; marketValue?: number; documentAvailability?: string; documentAccessReference?: string };
@@ -79,6 +80,7 @@ export function validateImportBatch(input: unknown): ImportBatch {
     const taluka = text(row.taluka, 120);
     const village = text(row.village, 160);
     const surveyNumber = text(row.surveyNumber, 100);
+    const ulpin = text(row.ulpin, 40);
     if (!externalRecordKey || !recordType || !stateCode || !district || !taluka || !village) {
       throw new Error(`Record ${index + 1} requires externalRecordKey, recordType, stateCode, district, taluka and village.`);
     }
@@ -137,6 +139,7 @@ export function validateImportBatch(input: unknown): ImportBatch {
     return {
       externalRecordKey, recordType, stateCode, district, taluka, village,
       ...(surveyNumber ? { surveyNumber } : {}),
+      ...(ulpin ? { ulpin } : {}),
       ...(text(row.subDivision, 100) ? { subDivision: text(row.subDivision, 100) } : {}),
       ...(sourcePublishedAt ? { sourcePublishedAt } : {}),
       ...(text(row.sourceDocumentReference, 500) ? { sourceDocumentReference: text(row.sourceDocumentReference, 500) } : {}),
