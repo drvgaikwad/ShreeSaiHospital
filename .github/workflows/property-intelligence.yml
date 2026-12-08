@@ -27,3 +27,20 @@ jobs:
           cache-dependency-path: apps/property-intelligence/package.json
       - run: npm install
       - run: npm run build
+      - name: Start production server and smoke-test homepage
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/property-intelligence.log 2>&1 &
+          SERVER_PID=$!
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:3000/ -o /tmp/property-intelligence-home.html; then
+              grep -q "<html" /tmp/property-intelligence-home.html
+              kill "$SERVER_PID" || true
+              echo "Production server returned HTTP 200 and rendered HTML."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/property-intelligence.log
+          kill "$SERVER_PID" || true
+          echo "Production server did not become ready."
+          exit 1
