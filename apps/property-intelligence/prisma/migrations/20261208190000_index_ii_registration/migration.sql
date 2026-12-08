@@ -5,6 +5,7 @@ ALTER TYPE "SearchType_new" RENAME TO "SearchType";
 
 CREATE TABLE "RegistrationDetail" (
   "id" TEXT PRIMARY KEY,
+  "villageId" TEXT NOT NULL REFERENCES "Village"("id"),
   "sourceRecordId" TEXT NOT NULL UNIQUE REFERENCES "SourceRecord"("id") ON DELETE CASCADE,
   "indexType" VARCHAR(40) NOT NULL DEFAULT 'INDEX_II',
   "registrationNumber" VARCHAR(120),
@@ -24,6 +25,7 @@ CREATE TABLE "RegistrationDetail" (
   CONSTRAINT "RegistrationDetail_consideration_nonnegative" CHECK ("considerationAmount" IS NULL OR "considerationAmount" >= 0),
   CONSTRAINT "RegistrationDetail_market_nonnegative" CHECK ("marketValue" IS NULL OR "marketValue" >= 0)
 );
+CREATE INDEX "RegistrationDetail_villageId_registrationDate_idx" ON "RegistrationDetail"("villageId","registrationDate");
 CREATE INDEX "RegistrationDetail_registrationNumber_registrationYear_idx" ON "RegistrationDetail"("registrationNumber","registrationYear");
 CREATE INDEX "RegistrationDetail_documentNumber_registrationYear_idx" ON "RegistrationDetail"("documentNumber","registrationYear");
 CREATE INDEX "RegistrationDetail_subRegistrarOffice_registrationDate_idx" ON "RegistrationDetail"("subRegistrarOffice","registrationDate");
