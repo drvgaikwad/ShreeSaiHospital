@@ -220,6 +220,7 @@ model PropertyParcel {
   purchaseOrders ParcelPurchaseOrder[]
   entitlements ParcelEntitlement[]
   discoveryTokens ParcelDiscoveryToken[]
+  checkoutQuotes ParcelCheckoutQuote[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([villageId, surveyNumber, subDivision])
@@ -441,6 +442,7 @@ model CustomerAccount {
   sessions CustomerSession[]
   parcelPurchases ParcelPurchaseOrder[]
   parcelEntitlements ParcelEntitlement[]
+  checkoutQuotes ParcelCheckoutQuote[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([createdAt])
@@ -530,4 +532,32 @@ model ParcelDiscoveryToken {
   parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
   @@index([parcelId, expiresAt])
   @@index([expiresAt])
+}
+
+
+enum ParcelCheckoutQuoteStatus {
+  ACTIVE
+  CONVERTED
+  EXPIRED
+  CANCELLED
+}
+
+model ParcelCheckoutQuote {
+  id String @id @default(cuid())
+  accountId String
+  parcelId String
+  discoveryTokenHash String @unique @db.VarChar(64)
+  idempotencyKey String @unique @db.VarChar(128)
+  amountPaise Int
+  currency String @default("INR") @db.VarChar(3)
+  priceVersion String @db.VarChar(40)
+  status ParcelCheckoutQuoteStatus @default(ACTIVE)
+  expiresAt DateTime
+  convertedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
+  @@index([accountId, status, expiresAt])
+  @@index([parcelId, createdAt])
 }
