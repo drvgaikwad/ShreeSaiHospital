@@ -14,8 +14,7 @@ test("verified geometry from an approved source is eligible only with a parcel e
 });
 
 test("missing entitlement fails closed", () => {
-  const { hasParcelEntitlement: _ignored, ...withoutEntitlement } = approved;
-  assert.equal(isParcelGeometryEligible(withoutEntitlement as typeof approved), false);
+  assert.equal(isParcelGeometryEligible({ ...approved, hasParcelEntitlement: undefined as unknown as boolean }), false);
 });
 
 test("unreviewed, disabled, unreviewed-source and wrong-category geometry fail closed", () => {
