@@ -14,6 +14,7 @@ const parcelDetails = {
   select: {
     surveyNumber: true,
     subDivision: true,
+    ulpin: true,
     village: {
       select: {
         name: true,
