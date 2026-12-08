@@ -645,7 +645,7 @@ model DocumentArtifact {
   retrievedAt DateTime @default(now())
   retentionUntil DateTime?
   createdAt DateTime @default(now())
-  retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Restrict)
+  ocrJobs OcrProcessingJob[]\n  retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Restrict)
   sourceRecord SourceRecord? @relation(fields: [sourceRecordId], references: [id], onDelete: Restrict)
   account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
   parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
@@ -664,4 +664,73 @@ model DocumentRetrievalEvent {
   createdAt DateTime @default(now())
   retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Cascade)
   @@index([retrievalJobId, createdAt])
+}
+
+
+enum OcrProcessingStatus {
+  QUEUED
+  PROCESSING
+  NEEDS_REVIEW
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ExtractedFieldReviewStatus {
+  PENDING
+  ACCEPTED
+  CORRECTED
+  REJECTED
+}
+
+model OcrProcessingJob {
+  id String @id @default(cuid())
+  artifactId String
+  accountId String
+  idempotencyKey String @db.VarChar(128)
+  status OcrProcessingStatus @default(QUEUED)
+  engine String? @db.VarChar(80)
+  engineVersion String? @db.VarChar(80)
+  detectedDocumentType String? @db.VarChar(60)
+  languageHints String[] @default([])
+  pageCount Int?
+  attemptCount Int @default(0)
+  errorCode String? @db.VarChar(80)
+  startedAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  artifact DocumentArtifact @relation(fields: [artifactId], references: [id], onDelete: Restrict)
+  account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  fields DocumentExtractedField[]
+  @@unique([accountId, idempotencyKey])
+  @@index([status, createdAt])
+  @@index([artifactId, createdAt])
+  @@index([accountId, createdAt])
+}
+
+model DocumentExtractedField {
+  id String @id @default(cuid())
+  ocrJobId String
+  fieldType String @db.VarChar(60)
+  valueCiphertext String @db.Text
+  valueIv String @db.VarChar(32)
+  valueTag String @db.VarChar(32)
+  pageNumber Int
+  evidenceCiphertext String @db.Text
+  evidenceIv String @db.VarChar(32)
+  evidenceTag String @db.VarChar(32)
+  confidence Float
+  reviewStatus ExtractedFieldReviewStatus @default(PENDING)
+  correctedValueCiphertext String? @db.Text
+  correctedValueIv String? @db.VarChar(32)
+  correctedValueTag String? @db.VarChar(32)
+  reviewedBy String? @db.VarChar(160)
+  reviewedAt DateTime?
+  reviewNote String? @db.VarChar(500)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ocrJob OcrProcessingJob @relation(fields: [ocrJobId], references: [id], onDelete: Cascade)
+  @@index([ocrJobId, reviewStatus])
+  @@index([fieldType, reviewStatus])
 }
