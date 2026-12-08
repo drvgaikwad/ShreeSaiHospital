@@ -24,7 +24,7 @@ export async function createOcrProcessingJob(
     return { outcome: "INVALID_REQUEST" };
   }
   const session = await authenticateCustomerSession(db, input.sessionToken, now);
-  if (session.outcome !== "AUTHENTICATED") return { outcome: "AUTHENTICATION_REQUIRED" };
+  if (!session) return { outcome: "AUTHENTICATION_REQUIRED" };
 
   const artifact = await db.documentArtifact.findFirst({
     where: {
