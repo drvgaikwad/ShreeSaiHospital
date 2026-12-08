@@ -9,10 +9,22 @@ services:
       - "5432:5432"
     volumes:
       - property_pgdata:/var/lib/postgresql/data
+      - ../database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U property -d property_intel"]
       interval: 5s
       timeout: 5s
       retries: 10
+  api:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://property:property@db:5432/property_intel
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   property_pgdata:
