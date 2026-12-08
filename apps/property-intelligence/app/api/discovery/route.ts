@@ -6,7 +6,8 @@ export const runtime = "nodejs";
 
 type ParcelQuery = { type: "PARCEL"; surveyNumber: string; village: string; district?: string; stateCode?: string };
 type PersonQuery = { type: "PERSON"; name: string; village: string; district?: string; stateCode?: string };
-type Query = ParcelQuery | PersonQuery;
+type RegistrationQuery = { type: "REGISTRATION"; village: string; district?: string; registrationNumber?: string; documentNumber?: string; registrationYear?: number; surveyNumber?: string; subRegistrarOffice?: string; stateCode?: string };
+type Query = ParcelQuery | PersonQuery | RegistrationQuery;
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 const parcelDetails = {
@@ -37,7 +38,8 @@ const sourceRecordDetails = {
     id: true, recordType: true, status: true, sourcePublishedAt: true,
     retrievedAt: true, contentHash: true,
     sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
-    parcel: parcelDetails
+    parcel: parcelDetails,
+    registrationDetail: { select: { indexType: true, registrationNumber: true, documentNumber: true, registrationYear: true, subRegistrarOffice: true, instrumentType: true, executionDate: true, registrationDate: true, considerationAmount: true, marketValue: true, currency: true, documentAvailability: true } }
   }
 };
 
@@ -99,6 +101,56 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (body.type === "REGISTRATION") {
+      const registrationNumber = clean(body.registrationNumber, 120);
+      const documentNumber = clean(body.documentNumber, 120);
+      const surveyNumber = clean(body.surveyNumber, 100);
+      const subRegistrarOffice = clean(body.subRegistrarOffice, 180);
+      const registrationYear = body.registrationYear;
+      if (!registrationNumber && !documentNumber && !surveyNumber) return NextResponse.json({ error: "Provide an Index II number, document number, or survey/Gat number." }, { status: 400 });
+      const detailFilter = {
+        ...(registrationNumber ? { registrationNumber: { equals: registrationNumber, mode: "insensitive" as const } } : {}),
+        ...(documentNumber ? { documentNumber: { equals: documentNumber, mode: "insensitive" as const } } : {}),
+        ...(registrationYear ? { registrationYear } : {}),
+        ...(subRegistrarOffice ? { subRegistrarOffice: { contains: subRegistrarOffice, mode: "insensitive" as const } } : {})
+      };
+      const records = await prisma.sourceRecord.findMany({
+        where: {
+          sourceRegistry: { enabled: true, termsReviewed: true },
+          registrationDetail: { is: detailFilter },
+          parcel: { village: geography, ...(surveyNumber ? { surveyNumber } : {}) }
+        },
+        include: {
+          sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
+          parcel: parcelDetails,
+          registrationDetail: true,
+          partyLinks: { select: { role: true, roleAsRecorded: true } }
+        },
+        orderBy: { retrievedAt: "desc" },
+        take: 50
+      });
+      return NextResponse.json({
+        status: records.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
+        message: records.length ? "These are indexed registration-record matches. Index II is a registration index/summary, not the full registered instrument or a title determination." : "No matching Index II or registered-instrument records were found in approved, indexed sources. This does not mean that no registration record exists.",
+        results: records.map((r) => ({
+          recordId: r.id, recordType: r.recordType, recordStatus: r.status,
+          source: r.sourceRegistry.name, sourceUrl: r.sourceRegistry.officialUrl,
+          accessMethod: r.sourceRegistry.accessMethod, publishedAt: r.sourcePublishedAt,
+          retrievedAt: r.retrievedAt, contentHash: r.contentHash, parcel: r.parcel,
+          registration: r.registrationDetail ? {
+            indexType: r.registrationDetail.indexType, registrationNumber: r.registrationDetail.registrationNumber,
+            documentNumber: r.registrationDetail.documentNumber, registrationYear: r.registrationDetail.registrationYear,
+            subRegistrarOffice: r.registrationDetail.subRegistrarOffice, instrumentType: r.registrationDetail.instrumentType,
+            executionDate: r.registrationDetail.executionDate, registrationDate: r.registrationDetail.registrationDate,
+            considerationAmount: r.registrationDetail.considerationAmount?.toString() ?? null,
+            marketValue: r.registrationDetail.marketValue?.toString() ?? null, currency: r.registrationDetail.currency,
+            documentAvailability: r.registrationDetail.documentAvailability
+          } : null,
+          recordedParties: r.partyLinks.map((p) => ({ role: p.role, roleAsRecorded: p.roleAsRecorded }))
+        }))
+      });
+    }
+
     if (body.type === "PERSON") {
       const name = clean(body.name, 180);
       if (name.length < 2) return NextResponse.json({ error: "Enter a name containing at least two characters." }, { status: 400 });
@@ -138,7 +190,7 @@ export async function POST(request: NextRequest) {
         }))
       });
     }
-    return NextResponse.json({ error: "Search type must be PERSON or PARCEL." }, { status: 400 });
+    return NextResponse.json({ error: "Search type must be PERSON, PARCEL or REGISTRATION." }, { status: 400 });
   } catch (error) {
     console.error("Discovery query failed", error);
     return NextResponse.json({ error: "Discovery is temporarily unavailable. Check server configuration." }, { status: 503 });
