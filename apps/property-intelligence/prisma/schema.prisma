@@ -210,11 +210,41 @@ model PropertyParcel {
   village Village @relation(fields: [villageId], references: [id])
   partyLinks ParcelPersonLink[]
   sourceRecords SourceRecord[]
+  geometries ParcelGeometry[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([villageId, surveyNumber, subDivision])
   @@index([surveyNumber])
 }
+
+model ParcelGeometry {
+  id String @id @default(cuid())
+  parcelId String
+  sourceRegistryId String
+  importBatchId String?
+  sourceFeatureKey String? @db.VarChar(180)
+  geometryType String @db.VarChar(30)
+  geometry GeoJson @db.JsonB
+  crs String @default("EPSG:4326") @db.VarChar(40)
+  minLongitude Float
+  minLatitude Float
+  maxLongitude Float
+  maxLatitude Float
+  positionalAccuracyM Float?
+  verificationStatus String @default("UNREVIEWED") @db.VarChar(30)
+  licenseNote String? @db.VarChar(500)
+  sourceCapturedAt DateTime?
+  retrievedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id])
+  @@index([parcelId, retrievedAt])
+  @@index([sourceRegistryId, verificationStatus])
+  @@index([minLongitude, minLatitude])
+  @@index([maxLongitude, maxLatitude])
+}
+
 model PersonEntity {
   id String @id @default(cuid())
   primaryNameEnc String @db.Text
@@ -257,6 +287,7 @@ model SourceRegistry {
   geographyBatches GeographyImportBatch[]
   geographyAliases GeographyAlias[]
   geographyCodes GeographyExternalCode[]
+  parcelGeometries ParcelGeometry[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([stateCode, recordCategory])
@@ -275,6 +306,7 @@ model ImportBatch {
   sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
   records SourceRecord[]
   auditEvents ImportAuditEvent[]
+  parcelGeometries ParcelGeometry[]
   @@index([sourceRegistryId, createdAt])
 }
 model ImportAuditEvent {
