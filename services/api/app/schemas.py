@@ -20,10 +20,10 @@ class PropertySearchItem(BaseModel):
 class DocumentMetadata(BaseModel):
     id: UUID
     property_id: UUID
-    original_filename: str
-    mime_type: str
-    file_size_bytes: int
+    original_filename: str | None = None
+    mime_type: str | None = None
+    file_size_bytes: int | None = None
     checksum_sha256: str
     uploaded_at: datetime | None = None
-    source_type: str
+    source_type: str | None = None
     verification_state: str

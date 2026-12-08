@@ -27,11 +27,18 @@ async def upload_property_document(
     connection: Connection = Depends(get_connection),
 ):
     if not _uploads_enabled():
+        await file.close()
         raise HTTPException(status_code=503, detail="Document uploads are disabled on this deployment.")
+
     filename = safe_original_filename(file.filename)
-    stored = await store_upload(file, _storage_dir())
+    try:
+        stored = await store_upload(file, _storage_dir())
+    finally:
+        await file.close()
+
     source_id = uuid4()
     document_id = uuid4()
+    uploaded_at = None
 
     try:
         with connection.begin():
@@ -50,27 +57,27 @@ async def upload_property_document(
                 "id": source_id, "name": filename,
                 "checksum": stored["checksum_sha256"],
             })
-            connection.execute(text("""
+            inserted = connection.execute(text("""
                 INSERT INTO documents
                     (id, property_id, source_id, object_key, checksum_sha256,
                      mime_type, original_filename, file_size_bytes)
                 VALUES
                     (:id, :property_id, :source_id, :object_key, :checksum,
                      :mime_type, :filename, :file_size)
+                RETURNING uploaded_at
             """), {
                 "id": document_id, "property_id": property_id, "source_id": source_id,
                 "object_key": stored["object_key"], "checksum": stored["checksum_sha256"],
                 "mime_type": stored["mime_type"], "filename": filename,
                 "file_size": stored["file_size_bytes"],
             })
+            uploaded_at = inserted.scalar_one()
     except HTTPException:
         delete_object(_storage_dir(), stored["object_key"])
         raise
     except Exception as exc:
         delete_object(_storage_dir(), stored["object_key"])
         raise HTTPException(status_code=503, detail="Document metadata could not be saved.") from exc
-    finally:
-        await file.close()
 
     return {
         "id": document_id,
@@ -79,7 +86,7 @@ async def upload_property_document(
         "mime_type": stored["mime_type"],
         "file_size_bytes": stored["file_size_bytes"],
         "checksum_sha256": stored["checksum_sha256"],
-        "uploaded_at": None,
+        "uploaded_at": uploaded_at,
         "source_type": "customer_upload",
         "verification_state": "unverified",
     }
@@ -91,8 +98,9 @@ def list_property_documents(
     connection: Connection = Depends(get_connection),
 ):
     rows = connection.execute(text("""
-        SELECT d.id, d.property_id, d.original_filename, d.mime_type,
-               d.file_size_bytes, d.checksum_sha256, d.uploaded_at,
+        SELECT d.id, d.property_id,
+               COALESCE(d.original_filename, 'legacy-document') AS original_filename,
+               d.mime_type, d.file_size_bytes, d.checksum_sha256, d.uploaded_at,
                s.source_type, 'unverified' AS verification_state
         FROM documents d
         LEFT JOIN sources s ON s.id = d.source_id
