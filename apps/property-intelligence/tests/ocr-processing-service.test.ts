@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { PrismaClient } from "@prisma/client";
-import { claimNextOcrJob, completeOcrProcessingJob } from "../lib/documents/ocr-processing-service";
+import { claimNextOcrJob, completeOcrProcessingJob, failOcrProcessingJob } from "../lib/documents/ocr-processing-service";
 
 test("worker claim uses compare-and-set and does not double-claim", async () => {
   let updates = 0;
@@ -55,4 +55,21 @@ test("worker completion persists encrypted candidates and parks job for review",
   assert.ok(created.length >= 2);
   assert.ok(created.every((field) => String(field.valueCiphertext).startsWith("enc:")));
   assert.ok(created.every((field) => field.reviewStatus === undefined));
+});
+
+
+test("worker failures store only a bounded machine error code", async () => {
+  const state: { update?: Record<string, unknown> } = {};
+  const db = {
+    ocrProcessingJob: {
+      updateMany: async (args: { data: Record<string, unknown> }) => {
+        state.update = args.data;
+        return { count: 1 };
+      }
+    }
+  } as unknown as PrismaClient;
+  assert.equal(await failOcrProcessingJob(db, { jobId: "job_1", errorCode: "OCR_ENGINE_TIMEOUT" }), true);
+  assert.equal(state.update?.status, "FAILED");
+  assert.equal(state.update?.errorCode, "OCR_ENGINE_TIMEOUT");
+  assert.equal(await failOcrProcessingJob(db, { jobId: "job_1", errorCode: "Private document text" }), false);
 });
