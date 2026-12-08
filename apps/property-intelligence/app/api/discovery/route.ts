@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildPersonCandidateTeasers } from "@/lib/discovery/person-candidate-teasers";
+import { buildParcelRecordTeasers } from "@/lib/discovery/parcel-record-teasers";
 import { prisma } from "@/lib/prisma";
 import { createNameMatchToken, normalizeGeographyName } from "@/lib/discovery/name-normalization";
 
@@ -91,23 +92,14 @@ export async function POST(request: NextRequest) {
         orderBy: { retrievedAt: "desc" },
         take: 50
       });
-      const byParcel = new Map<string, typeof records>();
-      for (const record of records) {
-        if (!record.parcel) continue;
-        const group = byParcel.get(record.parcel.id) || [];
-        group.push(record);
-        byParcel.set(record.parcel.id, group);
-      }
-      const teasers = Array.from(byParcel.values()).map((group, index) => {
-        const parcel = group[0].parcel!;
-        return {
-          recordId: "parcel-preview-" + (index + 1),
-          recordType: "Parcel record preview",
-          teaser: true,
-          indexedRecordCount: group.length,
-          parcel: { village: { name: parcel.village.name, taluka: { name: parcel.village.taluka.name, district: { name: parcel.village.taluka.district.name, state: { name: parcel.village.taluka.district.state.name } } } } }
-        };
-      });
+      const teasers = buildParcelRecordTeasers(records.filter(record => record.parcel).map(record => ({
+        parcelId: record.parcel!.id,
+        villageName: record.parcel!.village.name,
+        talukaName: record.parcel!.village.taluka.name,
+        districtName: record.parcel!.village.taluka.district.name,
+        stateName: record.parcel!.village.taluka.district.state.name,
+        indexedRecordCount: 1
+      })));
       return NextResponse.json({
         status: teasers.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
         message: teasers.length
