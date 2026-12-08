@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 type SearchBody =
   | { type: "person"; name: string; village: string; district?: string }
-  | { type: "parcel"; village: string; surveyNumber: string; district?: string }
+  | { type: "parcel"; village?: string; surveyNumber?: string; ulpin?: string; district?: string }
   | { type: "document"; documentReference: string }
   | { type: "registration"; village: string; district?: string; registrationNumber?: string; documentNumber?: string; registrationYear?: number; surveyNumber?: string; subRegistrarOffice?: string };
 
@@ -37,12 +37,13 @@ export async function POST(request: NextRequest) {
   } else if (body?.type === "parcel") {
     const village = clean(body.village, 120);
     const surveyNumber = clean(body.surveyNumber, 80);
+    const ulpin = clean(body.ulpin, 40);
     const district = clean(body.district, 120);
-    if (village.length < 2 || !surveyNumber) {
-      return NextResponse.json({ error: "Enter a village and survey/Gat number." }, { status: 400 });
+    if ((!ulpin && (village.length < 2 || !surveyNumber)) || (surveyNumber && village.length < 2)) {
+      return NextResponse.json({ error: "Enter a ULPIN, or a village and survey/Gat number." }, { status: 400 });
     }
     type = SearchType.PARCEL;
-    payload = { village, surveyNumber, district };
+    payload = { village, surveyNumber, ulpin, district };
   } else if (body?.type === "registration") {
     const village = clean(body.village, 160);
     const district = clean(body.district, 120);
