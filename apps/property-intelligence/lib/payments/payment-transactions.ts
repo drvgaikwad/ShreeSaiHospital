@@ -7,7 +7,7 @@ import {
 } from "@prisma/client";
 import { isVerifiedFullRefundMatch, isVerifiedPaymentMatch } from "./payment-event-policy";
 
-type Database = PrismaClient | Prisma.TransactionClient;
+type Database = PrismaClient;
 
 export type ProviderPaymentNotification = {
   /** Set only by the server-side provider adapter after signature + replay checks. */
