@@ -12,9 +12,10 @@ export type ImportParty = {
 export type NormalizedImportRecord = {
   externalRecordKey: string;
   recordType: string;
+  stateCode: string;
+  district: string;
+  taluka: string;
   village: string;
-  district?: string;
-  stateCode?: string;
   surveyNumber?: string;
   subDivision?: string;
   sourcePublishedAt?: string;
@@ -71,9 +72,14 @@ export function validateImportBatch(input: unknown): ImportBatch {
     const row = item as Record<string, unknown>;
     const externalRecordKey = text(row.externalRecordKey, 180);
     const recordType = text(row.recordType, 80);
+    const stateCode = text(row.stateCode, 10).toUpperCase();
+    const district = text(row.district, 120);
+    const taluka = text(row.taluka, 120);
     const village = text(row.village, 160);
     const surveyNumber = text(row.surveyNumber, 100);
-    if (!externalRecordKey || !recordType || !village) throw new Error(`Record ${index + 1} requires externalRecordKey, recordType and village.`);
+    if (!externalRecordKey || !recordType || !stateCode || !district || !taluka || !village) {
+      throw new Error(`Record ${index + 1} requires externalRecordKey, recordType, stateCode, district, taluka and village.`);
+    }
     if (seen.has(externalRecordKey)) throw new Error(`Duplicate externalRecordKey in batch: ${externalRecordKey}`);
     seen.add(externalRecordKey);
     const partiesRaw = row.parties === undefined ? [] : row.parties;
@@ -89,9 +95,7 @@ export function validateImportBatch(input: unknown): ImportBatch {
     const sourcePublishedAt = text(row.sourcePublishedAt, 40);
     if (sourcePublishedAt && Number.isNaN(Date.parse(sourcePublishedAt))) throw new Error(`Record ${index + 1} has an invalid sourcePublishedAt date.`);
     return {
-      externalRecordKey, recordType, village,
-      ...(text(row.district, 120) ? { district: text(row.district, 120) } : {}),
-      ...(text(row.stateCode, 10) ? { stateCode: text(row.stateCode, 10).toUpperCase() } : {}),
+      externalRecordKey, recordType, stateCode, district, taluka, village,
       ...(surveyNumber ? { surveyNumber } : {}),
       ...(text(row.subDivision, 100) ? { subDivision: text(row.subDivision, 100) } : {}),
       ...(sourcePublishedAt ? { sourcePublishedAt } : {}),

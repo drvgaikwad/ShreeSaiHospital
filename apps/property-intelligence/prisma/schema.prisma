@@ -154,13 +154,40 @@ model SourceRegistry {
   enabled Boolean @default(false)
   reviewNotes String? @db.Text
   records SourceRecord[]
+  importBatches ImportBatch[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([stateCode, recordCategory])
 }
+model ImportBatch {
+  id String @id @default(cuid())
+  sourceRegistryId String
+  accessMethod SourceAccessMethod
+  authorizationReference String? @db.VarChar(500)
+  importedBy String @db.VarChar(160)
+  payloadHash String @db.VarChar(64)
+  recordCount Int
+  importedCount Int @default(0)
+  skippedCount Int @default(0)
+  createdAt DateTime @default(now())
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  records SourceRecord[]
+  auditEvents ImportAuditEvent[]
+  @@index([sourceRegistryId, createdAt])
+}
+model ImportAuditEvent {
+  id String @id @default(cuid())
+  importBatchId String
+  action String @db.VarChar(60)
+  detail String? @db.VarChar(500)
+  createdAt DateTime @default(now())
+  importBatch ImportBatch @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  @@index([importBatchId, createdAt])
+}
 model SourceRecord {
   id String @id @default(cuid())
   sourceRegistryId String
+  importBatchId String?
   parcelId String?
   externalRecordKey String? @db.VarChar(180)
   recordType String @db.VarChar(80)
@@ -170,11 +197,13 @@ model SourceRecord {
   contentHash String? @db.VarChar(128)
   documentRefEnc String? @db.Text
   sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id])
   parcel PropertyParcel? @relation(fields: [parcelId], references: [id])
   partyLinks ParcelPersonLink[]
-  @@unique([sourceRegistryId, externalRecordKey])
+  @@unique([sourceRegistryId, externalRecordKey, contentHash])
   @@index([parcelId, retrievedAt])
   @@index([recordType, status])
+  @@index([sourceRegistryId, externalRecordKey, retrievedAt])
 }
 model DiscoveryRun {
   id String @id @default(cuid())

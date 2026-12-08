@@ -5,9 +5,10 @@ Independent India-wide property-record discovery platform. Maharashtra is the fi
 ## Current implementation
 - Responsive Next.js application with person, parcel, and document-reference search entry points.
 - Search API validates inputs and encrypts submitted payloads with AES-256-GCM before persistence.
-- PostgreSQL/Prisma schema for geography, parcels, person entities, source records, source provenance, party relationships, and discovery runs.
+- PostgreSQL/Prisma schema for geography, parcels, person entities, source records, source provenance, party relationships, import batches, audit events, and discovery runs.
 - Person and parcel discovery searches only enabled, terms-reviewed indexed sources and are scoped to the entered village.
-- A bounded import-batch contract validates already-normalised JSON batches; it is not yet a public upload endpoint or a database importer.
+- A bounded import-batch contract and private operator CLI importer are available; there is no public ingestion endpoint.
+- Importer checks source approval and access-method agreement, requires an existing official geography hierarchy, encrypts names and document references, uses keyed name tokens, skips exact duplicate versions, and retains changed source versions as superseded records.
 - Search intake is not yet connected to government portals, document retrieval, payments, or an AI provider.
 
 ## Data integrity rules
@@ -18,30 +19,44 @@ Independent India-wide property-record discovery platform. Maharashtra is the fi
 5. Never seed production with fabricated property or ownership records. Synthetic fixtures must be marked and excluded from production.
 6. Keep person names and identifying evidence encrypted. Search tokens must be keyed HMAC values, never plain names.
 7. Never fetch arbitrary URLs supplied inside an import file. Source adapters must use fixed, reviewed endpoints and explicit allowlists.
+8. Do not merge person entities solely because their names match. Entity resolution must be a separate evidence-based operation.
 
 ## Geography
-State → District → Taluka → Village → PropertyParcel. Names and local codes are data, not hard-coded assumptions. Add transliterations and aliases later in a dedicated table with language and provenance.
+State → District → Taluka → Village → PropertyParcel. Names and local codes are data, not hard-coded assumptions. The importer requires the official geography hierarchy to exist already; it never invents or silently creates geography. Add transliterations and aliases later in a dedicated table with language and provenance.
 
-## Import batch contract
-See `docs/import-batch.example.json` for the template. The validator in `lib/ingestion/contract.ts` enforces a 500-record limit, field bounds, supported party roles, duplicate-key rejection, ISO dates, and an authorisation reference for customer-upload/customer-authorised batches.
+## Controlled import worker
 
-**The example is a schema template, not real Maharashtra data.** Before persistence, an importer must independently load the source registry and verify `enabled=true`, `termsReviewed=true`, and that the declared access method matches the registered method. It must encrypt party names and source references, derive keyed HMAC name tokens, retain content hashes and retrieval timestamps, and preserve superseded versions. Do not log raw payloads or names.
+The importer is a private operator CLI, not an unauthenticated web route. Run it only in a trusted environment after database migrations, source approval, and geography master-data loading:
 
-No public ingestion route is exposed yet: authentication, operator authorisation, upload malware scanning, retention controls, and audit trails must be in place first.
+```bash
+npm run db:migrate
+IMPORT_OPERATOR_ID="operator-id" npm run db:import -- /secure/path/approved-batch.json
+```
+
+Required environment:
+- `DATABASE_URL`: PostgreSQL connection.
+- `DATA_ENCRYPTION_KEY`: 32-byte hexadecimal AES-256 key.
+- `SEARCH_TOKEN_KEY`: at least 32 random bytes used for HMAC name tokens.
+- `IMPORT_OPERATOR_ID`: accountable operator identifier for the audit record.
+
+The importer accepts only a local JSON file (maximum 5 MiB, 500 records), validates required geography and party fields, refuses the example template, verifies `SourceRegistry.enabled=true`, `termsReviewed=true`, and exact access-method agreement. Customer-upload and customer-authorised batches require an authorisation reference. It never fetches a URL from an import file.
+
+Each batch is atomic. Exact source-record versions are skipped on re-import; changed content creates a new version and marks the previous active version superseded. Names, role evidence, and source document references are encrypted before persistence. A keyed HMAC token supports candidate lookup, but same-name people are deliberately not merged. Audit records contain counts and identifiers only, not names or raw payloads.
+
+This CLI is an operator-controlled ingestion primitive, not a complete production admin console. Before production use, add operator authentication/authorisation, managed secrets and key rotation, upload malware scanning, retention/deletion controls, and security review. Never commit source documents, batch files, or secrets to Git.
 
 ## Source onboarding
 Before enabling a source, document its operator, official URL, record categories, access method, terms/authorisation review, rate limits, permitted retention, attribution, update frequency, and escalation contact. SourceRegistry.enabled remains false until review is complete.
 
 ## Environment and production readiness
-Configure DATABASE_URL and a randomly generated 32-byte hex DATA_ENCRYPTION_KEY. Keep secrets out of Git. Production requires managed secret storage, key rotation, access controls, authentication, abuse protection, retention/deletion procedures, and security review.
+Configure DATABASE_URL and a randomly generated 32-byte hex DATA_ENCRYPTION_KEY. Configure SEARCH_TOKEN_KEY with at least 32 random bytes. Keep secrets out of Git. Production requires managed secret storage, key rotation, access controls, authentication, abuse protection, retention/deletion procedures, and security review.
 
 ## Next milestones
-1. Complete a controlled, audited import worker and source approval process.
-2. Import geography master data from approved official datasets.
+1. Load approved Maharashtra state/district/taluka/village master data with provenance.
+2. Build source-specific adapters only after terms and access permissions are reviewed.
 3. Add Marathi/English normalisation and transliteration aliases with provenance.
 4. Add evidence-based discovery and duplicate resolution.
 5. Add authentication, consent, payment ledger, AI usage metering, and document delivery.
 
-
 ## Runtime smoke test
-GitHub Actions builds the production bundle, starts `next start` on the loopback interface, and requests the home page over HTTP. This checks the production server process and page response only; database-backed searches still require PostgreSQL and secrets.
+GitHub Actions builds the production bundle, starts `next start`, and requests the home page over HTTP. This checks the production server process and page response only; database-backed searches still require PostgreSQL and secrets.

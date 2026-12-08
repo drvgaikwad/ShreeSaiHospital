@@ -10,6 +10,7 @@
       "recordType": "7_12_EXTRACT",
       "stateCode": "MH",
       "district": "DISTRICT_AS_PRINTED",
+      "taluka": "TALUKA_AS_PRINTED",
       "village": "VILLAGE_AS_PRINTED",
       "surveyNumber": "SURVEY_OR_GAT_NUMBER",
       "subDivision": "OPTIONAL_SUBDIVISION",

@@ -1,14 +1,16 @@
 {
   "name": "property-intelligence-web",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "prisma generate && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:import": "tsx scripts/import-batch.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "eslint": "^9.35.0",
     "eslint-config-next": "^15.5.6",
     "prisma": "^6.16.2",
+    "tsx": "^4.20.6",
     "typescript": "^5.9.2"
   }
 }
