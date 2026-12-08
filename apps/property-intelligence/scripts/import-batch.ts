@@ -94,9 +94,10 @@ async function main() {
             create: {
               villageId: village.id,
               surveyNumber: record.surveyNumber,
-              subDivision: record.subDivision ?? ""
+              subDivision: record.subDivision ?? "",
+              ...(record.ulpin ? { ulpin: record.ulpin } : {})
             },
-            update: {}
+            update: record.ulpin ? { ulpin: record.ulpin } : {}
           })
         : null;
 
