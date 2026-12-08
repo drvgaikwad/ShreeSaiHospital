@@ -20,7 +20,7 @@ function array(value: unknown, label: string): Raw[] {
   if (!Array.isArray(value)) throw new Error(`${label} response is not an array`);
   return value as Raw[];
 }
-async function post(path: string, params: Record<string, string> = {}): Promise<Raw[]> {
+async function postJson(path: string, params: Record<string, string> = {}): Promise<unknown> {
   const url = new URL(`${BASE}/${path}`);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const response = await fetch(url, {
@@ -64,7 +64,7 @@ async function main() {
     throw new Error("Set IMPORT_OPERATOR_ID and MH_GEOGRAPHY_SOURCE_REGISTRY_ID; snapshots are not imported automatically.");
   }
 
-  const districtRows = await post("GetAllDistricts");
+  const districtRows = await postList("GetAllDistricts");
   if (districtRows.length !== 36) {
     throw new Error(`Expected 36 Maharashtra districts from the documented master; received ${districtRows.length}. Review before using this snapshot.`);
   }
@@ -75,10 +75,10 @@ async function main() {
 
   const districts = await mapLimit(districtRows, CONCURRENCY, async row => {
     const district = place(row, "districtcode", "districtenglish", "districtlocalname");
-    const talukaRows = await post("GetTalukasOfDistrict", { distcode: district.code });
+    const talukaRows = await postList("GetTalukasOfDistrict", { distcode: district.code });
     const talukas = await mapLimit(talukaRows, CONCURRENCY, async talukaRow => {
       const taluka = place(talukaRow, "subdistrictcode", "subdistrictnameenglish", "subdistrictlocalname");
-      const villageRows = await post("GetVillagesOfDistrictAndTaluka", {
+      const villageRows = await postList("GetVillagesOfDistrictAndTaluka", {
         distcode: district.code,
         talukacode: taluka.code
       });
