@@ -101,7 +101,8 @@ async function main(){
   const district=await tx.district.upsert({where:{stateId_code:{stateId:state.id,code:f.district.code}},
    create:{stateId:state.id,code:f.district.code,name:f.district.nameEnglish,sourceBatchId:batch.id},
    update:{name:f.district.nameEnglish,sourceBatchId:batch.id}});
-  await saveAliases(tx,batch.id,registry.id,{districtId:district.id},f.district);\n  await saveExternalCode(tx,batch.id,registry.id,retrievedAt,"DISTRICT",f.district.code,{districtId:district.id,stateId:state.id});
+  await saveAliases(tx,batch.id,registry.id,{districtId:district.id},f.district);
+  await saveExternalCode(tx,batch.id,registry.id,retrievedAt,"DISTRICT",f.district.code,{districtId:district.id,stateId:state.id});
   for(const t of f.district.talukas){
    const taluka=await tx.taluka.upsert({where:{districtId_code:{districtId:district.id,code:t.code}},
     create:{districtId:district.id,code:t.code,name:t.nameEnglish,sourceBatchId:batch.id},
