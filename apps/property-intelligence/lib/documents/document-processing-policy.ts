@@ -47,9 +47,9 @@ export function classifyPropertyDocument(pages: OcrPage[]): DocumentClassificati
     return { documentType: "OTHER", confidence: "LOW", matchedTerms: [], pageNumber: null, evidence: "" };
   }
   const distinctTypesWithMatches = scored.filter((item) => item.matches.length > 0).length;
-  const confidence = winner.matches.length >= 2 && distinctTypesWithMatches === 1
-    ? "HIGH"
-    : winner.matches.length >= 1 && distinctTypesWithMatches <= 2 ? "MEDIUM" : "LOW";
+  const confidence = distinctTypesWithMatches > 1
+    ? "LOW"
+    : winner.matches.length >= 2 ? "HIGH" : "MEDIUM";
   return {
     documentType: winner.type,
     confidence,
