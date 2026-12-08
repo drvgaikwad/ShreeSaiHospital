@@ -13,7 +13,8 @@
     "db:import": "tsx scripts/import-batch.ts",
     "postinstall": "prisma generate",
     "test": "tsx --test tests/*.test.ts",
-    "db:import-geography": "tsx scripts/import-geography.ts"
+    "db:import-geography": "tsx scripts/import-geography.ts",
+    "db:fetch-maharashtra-geography": "tsx scripts/fetch-maharashtra-geography.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
