@@ -95,8 +95,8 @@ export function validateExtractedField(candidate: ExtractedFieldCandidate): bool
 
 function isPlausibleDate(value: string): boolean {
   const ascii = value.replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)));
-  const match = /^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})$/.exec(ascii);
-  if (!match) return /^(19|20)\\d{2}[/-]\\d{1,2}[/-]\\d{1,2}$/.test(ascii);
+  const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(ascii);
+  if (!match) return /^(19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}$/.test(ascii);
   const day = Number(match[1]);
   const month = Number(match[2]);
   const year = Number(match[3]);
