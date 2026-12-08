@@ -4,7 +4,7 @@ import { createNameMatchToken, normalizeGeographyName } from "@/lib/discovery/na
 
 export const runtime = "nodejs";
 
-type ParcelQuery = { type: "PARCEL"; surveyNumber: string; village: string; district?: string; stateCode?: string };
+type ParcelQuery = { type: "PARCEL"; surveyNumber?: string; ulpin?: string; village?: string; district?: string; stateCode?: string };
 type PersonQuery = { type: "PERSON"; name: string; village: string; district?: string; stateCode?: string };
 type RegistrationQuery = { type: "REGISTRATION"; village: string; district?: string; registrationNumber?: string; documentNumber?: string; registrationYear?: number; surveyNumber?: string; subRegistrarOffice?: string; stateCode?: string };
 type Query = ParcelQuery | PersonQuery | RegistrationQuery;
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     const village = clean(body?.village, 160);
     const district = clean(body?.district, 120);
     const stateCode = clean(body?.stateCode, 10).toUpperCase();
-    if (!village) return NextResponse.json({ error: "Village is required for this search." }, { status: 400 });
+    if (!village && body.type !== "PARCEL") return NextResponse.json({ error: "Village is required for this search." }, { status: 400 });
 
     const geography = {
       OR: [
@@ -74,10 +74,12 @@ export async function POST(request: NextRequest) {
 
     if (body.type === "PARCEL") {
       const surveyNumber = clean(body.surveyNumber, 100);
-      if (!surveyNumber) return NextResponse.json({ error: "Survey/Gat number is required." }, { status: 400 });
+      const ulpin = clean(body.ulpin, 40);
+      if (!surveyNumber && !ulpin) return NextResponse.json({ error: "Enter a ULPIN or survey/Gat number." }, { status: 400 });
+      if (surveyNumber && !village) return NextResponse.json({ error: "Village is required with a survey/Gat number." }, { status: 400 });
       const records = await prisma.sourceRecord.findMany({
         where: {
-          parcel: { surveyNumber, village: geography },
+          parcel: { ...(surveyNumber ? { surveyNumber } : {}), ...(ulpin ? { ulpin } : {}), ...(village ? { village: geography } : {}) },
           sourceRegistry: { enabled: true, termsReviewed: true }
         },
         include: {
