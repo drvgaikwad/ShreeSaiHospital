@@ -226,3 +226,11 @@ This is a product access boundary, not a claim that a name match is a verified i
 - Person-name discovery remains a separate locality-only teaser path. The two teaser helpers are covered by tests that assert sensitive parcel and source identifiers are absent from serialized responses.
 - The paid-unlock and entitlement service is not implemented yet. These responses are privacy-safe previews, not a payment integration; do not expose full source records or geometry through another route until server-side identity, payment, and entitlement checks exist.
 - Parcel geometry remains unavailable until an approved geometry source is imported and independently verified. Even then, only verified geometry with an enabled, terms-reviewed source registry may be considered for display; geometry is not a legal demarcation or title proof.
+
+
+### Administrative hierarchy navigation
+
+- Geography lookup supports a parent-scoped sequence: select a district, request talukas under that district, then request villages under the selected taluka. The API accepts an optional opaque `parentId` filter; it returns only geography aliases and hierarchy labels.
+- Selecting a village in the map workspace supplies its village, district and state code as context for a subsequent person, survey/Gat or registration search. An explicit village typed in the query takes precedence over the selected map village.
+- A selected district or taluka is not treated as a parcel location. Survey/Gat and person-name searches still require a village-level scope; ULPIN can be searched independently.
+- This hierarchy is navigation over imported administrative master data only. It does not geocode a village, draw a village boundary, or imply that parcel geometry exists.
