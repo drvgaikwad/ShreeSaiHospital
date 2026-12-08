@@ -34,3 +34,9 @@ test("returns verification warnings and does not claim legal conclusions", () =>
   assert.ok(result.warnings.some((warning) => warning.includes("does not establish")));
   assert.deepEqual(result.languageHints, ["UNKNOWN"]);
 });
+
+test("extracts Devanagari dates without transliterating the source value", () => {
+  const result = analyseOcrPages([{ pageNumber: 3, text: "दिनांक: १४/०६/२०२४" }]);
+  assert.equal(result.dates[0]?.value, "१४/०६/२०२४");
+  assert.equal(result.dates[0]?.pageNumber, 3);
+});
