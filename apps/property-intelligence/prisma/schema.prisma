@@ -480,6 +480,8 @@ model ParcelPurchaseOrder {
   parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
   entitlement ParcelEntitlement?
   webhookEvents PaymentWebhookEvent[]
+  checkoutQuote ParcelCheckoutQuote? @relation(fields: [checkoutQuoteId], references: [id], onDelete: Restrict)
+  checkoutQuoteId String? @unique
   @@index([accountId, createdAt])
   @@index([parcelId, status])
 }
@@ -558,6 +560,7 @@ model ParcelCheckoutQuote {
   updatedAt DateTime @updatedAt
   account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
   parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
+  purchaseOrder ParcelPurchaseOrder?
   @@index([accountId, status, expiresAt])
   @@index([parcelId, createdAt])
 }
