@@ -48,7 +48,7 @@ export function compareReviewedDocumentFacts(
     const leftSet = new Set(leftValues.map(normalise));
     const rightSet = new Set(rightValues.map(normalise));
     const same = leftSet.size === rightSet.size && [...leftSet].every((value) => rightSet.has(value));
-    const outcome = same ? "MATCH"
+    const outcome: DocumentFactComparison["outcome"] = same ? "MATCH"
       : leftValues.length === 0 ? "ONLY_IN_RIGHT"
       : rightValues.length === 0 ? "ONLY_IN_LEFT"
       : "CHANGED";
