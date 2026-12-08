@@ -1,173 +1,291 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight, Building2, Check, ChevronDown, CircleHelp, FileSearch,
-  FileText, Landmark, MapPin, Menu, Search, ShieldCheck,
-  Sparkles, UserRound, X
+  ArrowUp, Building2, CheckCircle2, ChevronRight, CircleHelp, Clock3,
+  FileSearch, FileText, Layers, LocateFixed, Map as MapIcon, MapPin,
+  MessageCircle, Plus, Search, Send, ShieldCheck, Sparkles, UserRound, X
 } from "lucide-react";
 
-type SearchMode = "person" | "parcel" | "document";
-const modes: { id: SearchMode; label: string; detail: string }[] = [
-  { id: "person", label: "By person", detail: "Find records associated with a person's name" },
-  { id: "parcel", label: "By property", detail: "Search using village and survey / Gat number" },
-  { id: "document", label: "By document", detail: "Use a registration or document reference" }
+type Workspace = "map" | "chat";
+type SearchKind = "person" | "parcel" | "document" | "question" | "unknown";
+type SearchResult = {
+  status?: string;
+  message?: string;
+  results?: Array<Record<string, unknown>>;
+  requestId?: string;
+};
+type ChatMessage = { id: number; role: "user" | "assistant"; text: string; suggestions?: string[] };
+
+const generalHints = [
+  "Search a person, village, survey number or document…",
+  "Find possible parcels in a village…",
+  "Search by a land parcel identifier…",
+  "Look up a registration document…"
 ];
 
+const propertyHints = [
+  "What records are available for this parcel?",
+  "Are older 7/12 extracts available?",
+  "Can I examine mutation entries?",
+  "What is the guideline value here?",
+  "Which registration records may relate to this land?"
+];
+
+const personHints = [
+  "Can I narrow this name search by village?",
+  "What other records may match this person?",
+  "Can I explore the village on the map?",
+  "Which record categories are indexed here?"
+];
+
+const contextualQuestions = [
+  "What does this record actually establish?",
+  "Which source supplied this information?",
+  "Are earlier versions of this record available?"
+];
+
+function parseSearch(raw: string): { kind: SearchKind; payload?: Record<string, string>; explanation?: string } {
+  const value = raw.trim();
+  const person = value.match(/^person\s*:\s*(.+?)\s*(?:\||,|;|\bin\b)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
+  if (person) return { kind: "person", payload: { type: "person", name: person[1].trim(), village: person[2].trim() } };
+  const parcel = value.match(/^(?:survey|gat|parcel)\s*[:#]?\s*([\w./-]+)\s*(?:\||,|;|\bin\b)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
+  if (parcel) return { kind: "parcel", payload: { type: "parcel", surveyNumber: parcel[1].trim(), village: parcel[2].trim() } };
+  const document = value.match(/^(?:document|index\s*ii|registration)\s*[:#]?\s*(.+)$/i);
+  if (document) return { kind: "document", payload: { type: "document", documentReference: document[1].trim() } };
+  if (/^(who|what|when|where|how|why|can|is|are|show|explain|tell|find|compare)\b/i.test(value) || value.endsWith("?")) {
+    return { kind: "question", explanation: "This is a natural-language question. The AI provider is not connected yet, so it has not been answered or sent to an external AI service." };
+  }
+  return {
+    kind: "unknown",
+    explanation: "Use a clear search prefix so the correct record search can be selected: person: name | village, survey: number | village, or document: reference."
+  };
+}
+
 export default function Home() {
-  const [mode, setMode] = useState<SearchMode>("parcel");
-  const [name, setName] = useState("");
-  const [village, setVillage] = useState("");
-  const [district, setDistrict] = useState("");
-  const [survey, setSurvey] = useState("");
-  const [documentRef, setDocumentRef] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [workspace, setWorkspace] = useState<Workspace>("map");
+  const [query, setQuery] = useState("");
+  const [chatDraft, setChatDraft] = useState("");
+  const [hintIndex, setHintIndex] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [apiMessage, setApiMessage] = useState("");
-  const [requestId, setRequestId] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSearch, setActiveSearch] = useState("");
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [statusText, setStatusText] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { id: 1, role: "assistant", text: "Welcome. Search for a person, land parcel or document using the omnibox. I’ll keep the investigation context here as you move between Map and Chat." }
+  ]);
+  const [selectedSuggestion, setSelectedSuggestion] = useState("");
+  const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
 
-  const valid = useMemo(() => {
-    if (mode === "person") return name.trim().length > 1 && village.trim().length > 1;
-    if (mode === "parcel") return village.trim().length > 1 && survey.trim().length > 0;
-    return documentRef.trim().length > 2;
-  }, [mode, name, village, survey, documentRef]);
+  const hints = useMemo(() => {
+    if (result?.status === "POSSIBLE_RECORD_MATCHES" || /survey|parcel|gat/i.test(activeSearch)) return propertyHints;
+    if (/person/i.test(activeSearch)) return personHints;
+    return generalHints;
+  }, [result?.status, activeSearch]);
 
-  function changeMode(next: SearchMode) {
-    setMode(next); setSubmitted(false); setApiMessage(""); setRequestId("");
+  useEffect(() => {
+    const timer = window.setInterval(() => setHintIndex((current) => (current + 1) % hints.length), 3600);
+    return () => window.clearInterval(timer);
+  }, [hints]);
+
+  const currentHint = hints[hintIndex % hints.length];
+
+  function addAssistantMessage(text: string, suggestions: string[] = contextualQuestions) {
+    setMessages((items) => [...items, { id: Date.now(), role: "assistant", text, suggestions }]);
   }
 
-  async function submitSearch(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!valid || busy) return;
-    setBusy(true); setSubmitted(false); setApiMessage("");
-    const payload = mode === "person"
-      ? { type: "person", name, village, district }
-      : mode === "parcel"
-        ? { type: "parcel", village, surveyNumber: survey, district }
-        : { type: "document", documentReference: documentRef };
+  async function runSearch(raw: string) {
+    const value = raw.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setActiveSearch(value);
+    setStatusText("");
+    setResult(null);
+    setSelectedSuggestion("");
+    const parsed = parseSearch(value);
+
+    if (!parsed.payload) {
+      const message = parsed.explanation || "I could not identify the search type.";
+      setStatusText(message);
+      setMessages((items) => [...items, { id: Date.now(), role: "user", text: value }, { id: Date.now() + 1, role: "assistant", text: message, suggestions: ["person: full name | village", "survey: survey number | village", "document: registration reference"] }]);
+      setBusy(false);
+      setWorkspace("chat");
+      return;
+    }
+
+    setMessages((items) => [...items, { id: Date.now(), role: "user", text: value }]);
     try {
-      const response = await fetch("/api/search", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      const intake = await fetch("/api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.payload)
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Search request could not be submitted.");
-      setRequestId(result.requestId || "");
-      let message = result.message || "Request received.";
-      if (mode !== "document") {
-        try {
-          const discoveryResponse = await fetch("/api/discovery", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(mode === "person"
-              ? { type: "PERSON", name, village, district }
-              : { type: "PARCEL", village, surveyNumber: survey, district })
-          });
-          const discovery = await discoveryResponse.json();
-          if (discoveryResponse.ok) {
-            message = discovery.message || message;
-            if (Array.isArray(discovery.results) && discovery.results.length) {
-              message += ` Retrieved ${discovery.results.length} matching indexed record(s). Review source details before drawing conclusions.`;
-            }
-          } else {
-            message += " The indexed-record lookup is not available yet.";
-          }
-        } catch {
-          message += " The indexed-record lookup could not be completed.";
-        }
+      const intakeBody = await intake.json();
+      if (!intake.ok) throw new Error(intakeBody.error || "The search request could not be submitted.");
+
+      let found: SearchResult = { requestId: intakeBody.requestId, message: intakeBody.message };
+      if (parsed.kind === "person" || parsed.kind === "parcel") {
+        const discovery = await fetch("/api/discovery", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: parsed.kind === "person" ? "PERSON" : "PARCEL",
+            ...(parsed.payload || {})
+          })
+        });
+        const body = await discovery.json();
+        if (!discovery.ok) throw new Error(body.error || "The indexed-record search is temporarily unavailable.");
+        found = { ...found, ...body, requestId: intakeBody.requestId };
       }
-      setApiMessage(message);
-      setSubmitted(true);
+      setResult(found);
+      setStatusText(found.message || "Search request received.");
+      const count = found.results?.length || 0;
+      const responseText = parsed.kind === "document"
+        ? "Your document-reference search request has been securely queued. Document retrieval is not connected yet; no government portal has been queried."
+        : count
+          ? `The approved indexed sources returned ${count} possible record match(es). These are informational matches only, not proof of identity, ownership or title. Review the source and retrieval details before drawing conclusions.`
+          : found.message || "No matching records were found in the currently approved indexed sources. This does not mean that no government record exists.";
+      addAssistantMessage(responseText, parsed.kind === "person" ? personHints.slice(0, 3) : propertyHints.slice(0, 3));
+      setWorkspace("chat");
     } catch (error) {
-      setApiMessage(error instanceof Error ? error.message : "Unable to contact the search service.");
-      setSubmitted(true);
-    } finally { setBusy(false); }
+      const message = error instanceof Error ? error.message : "Search could not be completed.";
+      setStatusText(message);
+      addAssistantMessage(message, ["Try a more specific village name", "Search by survey number", "Check the search format"]);
+      setWorkspace("chat");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  function submitOmnibox(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void runSearch(query);
+  }
+
+  function submitChat(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = chatDraft.trim();
+    if (!value) return;
+    setChatDraft("");
+    setQuery(value);
+    void runSearch(value);
+  }
+
+  function chooseSuggestion(value: string) {
+    setSelectedSuggestion(value);
+    setChatDraft(value);
+    setQuery(value);
+  }
+
+  const recordCount = result?.results?.length || 0;
 
   return (
-    <main>
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="Property Intelligence home">
-          <span className="brand-mark"><Landmark size={21} strokeWidth={2.1} /></span>
-          <span>Property<span className="brand-light">Intelligence</span></span>
+    <main className="terra-app">
+      <header className="terra-header">
+        <a className="terra-brand" href="#" aria-label="Property Intelligence home">
+          <span className="terra-brand-mark"><Layers size={20} /></span>
+          <span>Property Intelligence</span>
         </a>
-        <nav className={menuOpen ? "nav-links nav-open" : "nav-links"}>
-          <a href="#search">Property search</a><a href="#how-it-works">How it works</a><a href="#records">Records & documents</a>
-        </nav>
-        <div className="top-actions">
-          <button className="text-button" onClick={() => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" })}>How it works</button>
-          <button className="sign-in" onClick={() => alert("Account sign-in will be added with the authentication module.")}>Sign in <ArrowRight size={15} /></button>
-          <button className="menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-        </div>
+        <div className="header-state"><span className="state-dot" /> INDIA-WIDE PROPERTY INFORMATION</div>
+        <button className="header-help" type="button" onClick={() => setMobileInfoOpen((open) => !open)} aria-label="About this workspace"><CircleHelp size={19} /></button>
       </header>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="pulse" /> INDIA-WIDE PROPERTY INFORMATION</div>
-          <h1>Know the records.<br /><em>Understand the property.</em></h1>
-          <p className="hero-lead">Search public property records by a person, a survey number, or a document reference. Bring scattered information into one clear view.</p>
-          <div className="trust-line"><ShieldCheck size={17} /> Source-led information. Clear limitations. No claims of guaranteed title.</div>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-          <div className="map-sheet"><div className="map-grid" />
-            <svg viewBox="0 0 420 300" role="img" aria-label="Abstract land parcel map">
-              <path d="M25 48 L140 25 L195 74 L180 142 L70 160 L25 112 Z" /><path d="M140 25 L255 42 L285 105 L195 74 Z" /><path d="M285 105 L385 70 L397 168 L310 194 L260 160 Z" /><path d="M70 160 L180 142 L210 225 L95 270 L35 218 Z" /><path d="M180 142 L260 160 L310 194 L270 270 L210 225 Z" /><path d="M195 74 L285 105 L260 160 L180 142 Z" /><path d="M310 194 L397 168 L380 263 L270 270 Z" />
+
+      <div className="workspace-tabs" role="tablist" aria-label="Workspace">
+        <button type="button" role="tab" aria-selected={workspace === "map"} className={workspace === "map" ? "workspace-tab active" : "workspace-tab"} onClick={() => setWorkspace("map")}><MapIcon size={18} /> Map</button>
+        <button type="button" role="tab" aria-selected={workspace === "chat"} className={workspace === "chat" ? "workspace-tab active" : "workspace-tab"} onClick={() => setWorkspace("chat")}><Sparkles size={18} /> Terra AI <span className="ai-live-dot" /></button>
+      </div>
+
+      <section className="omni-shell" aria-label="Universal property search">
+        <form className="omni-form" onSubmit={submitOmnibox}>
+          <Search size={21} className="omni-search-icon" />
+          <input
+            aria-label="Search people, parcels, villages or documents"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={currentHint}
+            autoComplete="off"
+          />
+          {query && <button type="button" className="omni-clear" aria-label="Clear search" onClick={() => setQuery("")}><X size={17} /></button>}
+          <button type="submit" className="omni-submit" disabled={!query.trim() || busy} aria-label="Search"><ArrowUp size={19} /></button>
+        </form>
+        <div className="omni-foot"><span>One search for people, parcels and documents</span><span>Enter to search</span></div>
+      </section>
+
+      {mobileInfoOpen && <div className="workspace-notice"><ShieldCheck size={17} /> Results are informational and source-dependent. A name match or revenue entry is not proof of ownership or title.</div>}
+
+      <div className={workspace === "map" ? "main-workspace map-workspace" : "main-workspace chat-workspace"}>
+        <section className="map-panel" aria-label="Property map">
+          <div className="map-topline"><div><b>Explore land parcels</b><span>Search a location or select a map area</span></div><button type="button" aria-label="Locate map" className="map-tool" onClick={() => setStatusText("Map positioning is illustrative until a live map and approved parcel-geometry source are connected.")}><LocateFixed size={18} /></button></div>
+          <div className="map-canvas">
+            <div className="map-grid-lines" />
+            <svg className="parcel-art" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" aria-label="Illustrative parcel boundary canvas">
+              <path d="M40 80 L235 45 L325 118 L300 250 L105 278 L25 190 Z" />
+              <path d="M235 45 L440 65 L485 190 L325 118 Z" />
+              <path d="M485 190 L660 115 L850 160 L810 325 L620 350 L530 270 Z" />
+              <path d="M105 278 L300 250 L375 420 L180 530 L45 430 Z" />
+              <path d="M300 250 L530 270 L620 350 L550 545 L375 420 Z" />
+              <path d="M325 118 L485 190 L530 270 L300 250 Z" />
+              <path d="M620 350 L810 325 L870 520 L650 565 L550 545 Z" />
+              <path d="M40 80 L25 190 M440 65 L660 115 M180 530 L375 420" className="road-line" />
             </svg>
-            <div className="map-pin"><MapPin size={19} fill="currentColor" /></div>
-            <div className="map-caption"><span className="caption-dot" /> PARCEL VIEW <small>Illustrative map</small></div>
+            <div className="map-center-marker"><MapPin size={23} fill="currentColor" /></div>
+            <div className="map-disclaimer"><MapIcon size={14} /> Illustrative map canvas · parcel geometry not connected</div>
+            <div className="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
           </div>
-          <div className="floating-card"><span className="floating-icon"><FileSearch size={18} /></span><span><b>One search workspace</b><small>People · Parcels · Documents</small></span><Check size={17} className="floating-check" /></div>
-        </div>
-      </section>
-      <section className="search-section" id="search">
-        <div className="section-heading"><div><div className="eyebrow dark">START WITH WHAT YOU KNOW</div><h2>What are you looking for?</h2></div><span className="secure-note"><ShieldCheck size={15} /> Your search stays private</span></div>
-        <div className="search-card">
-          <div className="mode-tabs" role="tablist" aria-label="Search type">
-            {modes.map((item) => <button key={item.id} role="tab" aria-selected={mode === item.id} className={mode === item.id ? "mode-tab active" : "mode-tab"} onClick={() => changeMode(item.id)}>
-              {item.id === "person" ? <UserRound size={18} /> : item.id === "parcel" ? <MapPin size={18} /> : <FileText size={18} />}<span>{item.label}</span>
-            </button>)}
+          <div className="map-bottom-note"><ShieldCheck size={15} /> Actual parcel boundaries will appear only from an approved, attributable data source.</div>
+        </section>
+
+        <aside className="context-panel">
+          <div className="context-heading"><div><span className="eyebrow-small">CURRENT INVESTIGATION</span><h2>{activeSearch ? "Search context" : "Start exploring"}</h2></div><span className="context-icon"><Sparkles size={19} /></span></div>
+          {activeSearch ? (
+            <div className="context-card">
+              <span className="context-label">SEARCH QUERY</span>
+              <b>{activeSearch}</b>
+              {result && <div className="result-metric"><span>{recordCount}</span><small>possible indexed record matches</small></div>}
+              {statusText && <p>{statusText}</p>}
+              {result?.requestId && <small className="request-ref">Request reference: {result.requestId}</small>}
+            </div>
+          ) : (
+            <div className="context-empty"><Search size={23} /><b>No active search yet</b><p>Use the omnibox to begin with a person, parcel or document reference.</p></div>
+          )}
+          <div className="context-suggestions">
+            <span className="context-label">QUESTIONS TO EXPLORE</span>
+            {(result?.status === "POSSIBLE_RECORD_MATCHES" ? contextualQuestions : propertyHints.slice(0, 3)).map((item) => (
+              <button key={item} type="button" className="context-question" onClick={() => chooseSuggestion(item)}>{item}<ChevronRight size={15} /></button>
+            ))}
           </div>
-          <form className="search-form" onSubmit={submitSearch}>
-            {mode === "person" && <div className="field-grid">
-              <label>Person&apos;s name<input value={name} onChange={e => setName(e.target.value)} placeholder="Enter full or partial name" autoComplete="name" /></label>
-              <label>Village / locality<input value={village} onChange={e => setVillage(e.target.value)} placeholder="Enter village or locality" /></label>
-              <label>District (optional)<input value={district} onChange={e => setDistrict(e.target.value)} placeholder="Select or enter district" /></label>
-            </div>}
-            {mode === "parcel" && <div className="field-grid">
-              <label>Village / locality<input value={village} onChange={e => setVillage(e.target.value)} placeholder="Enter village name" /></label>
-              <label>Survey / Gat / plot number<input value={survey} onChange={e => setSurvey(e.target.value)} placeholder="e.g. 124/2A" /></label>
-              <label>District (optional)<input value={district} onChange={e => setDistrict(e.target.value)} placeholder="Select or enter district" /></label>
-            </div>}
-            {mode === "document" && <div className="field-grid single-field"><label>Document / registration reference<input value={documentRef} onChange={e => setDocumentRef(e.target.value)} placeholder="Enter document number or registration reference" /></label></div>}
-            <div className="form-footer"><span className="helper"><CircleHelp size={15} /> {modes.find(m => m.id === mode)?.detail}</span><button className="search-submit" type="submit" disabled={!valid || busy}>{busy ? "Searching…" : "Search records"} <Search size={17} /></button></div>
-          </form>
-          {submitted && <div className="demo-result" role="status">
-            <div className="result-icon"><Sparkles size={20} /></div>
-            <div className="result-copy"><b>{requestId ? "Search request received" : "Search service response"}</b><p>{apiMessage}</p>{requestId && <span>Reference: {requestId}. Results are limited to indexed sources approved for access.</span>}</div>
-            <button className="close-result" aria-label="Close result" onClick={() => setSubmitted(false)}><X size={17} /></button>
-          </div>}
+          <div className="source-note"><ShieldCheck size={16} /><span>Source-backed results only. No inferred ownership claims.</span></div>
+        </aside>
+      </div>
+
+      <section className="chat-dock" aria-label="Terra AI conversation">
+        <div className="chat-dock-heading"><div className="terra-orb"><Sparkles size={17} /></div><div><b>Terra AI</b><small>Contextual property investigation</small></div><span className="preview-label">AI PROVIDER NOT CONNECTED</span></div>
+        <div className="chat-messages" aria-live="polite">
+          {messages.slice(-4).map((message) => (
+            <article key={message.id} className={message.role === "user" ? "chat-message user-message" : "chat-message assistant-message"}>
+              <p>{message.text}</p>
+              {message.role === "assistant" && message.suggestions && <div className="message-suggestions">{message.suggestions.slice(0, 3).map((item) => <button key={item} type="button" onClick={() => chooseSuggestion(item)}>{item}<ChevronRight size={13} /></button>)}</div>}
+            </article>
+          ))}
         </div>
-        <p className="privacy-note">A name match or revenue-record entry is informational and must not be treated as conclusive proof of ownership or title.</p>
+        <form className="chat-composer" onSubmit={submitChat}>
+          <textarea
+            aria-label="Ask Terra AI a question"
+            value={chatDraft}
+            onChange={(event) => setChatDraft(event.target.value)}
+            placeholder={currentHint}
+            rows={2}
+          />
+          <div className="composer-tools">
+            <button type="button" className="composer-icon" aria-label="Add attachment (coming soon)" onClick={() => setStatusText("Document upload will be added with the secure document intake module.")}><Plus size={20} /></button>
+            <div className="composer-tabs"><button type="button" className="composer-tab active" onClick={() => setWorkspace("chat")}><MessageCircle size={15} /> Chat</button><button type="button" className="composer-tab" onClick={() => setWorkspace("map")}><MapIcon size={15} /> Map</button></div>
+            <span className="composer-spacer" />
+            <button type="submit" className="composer-send" aria-label="Send question" disabled={!chatDraft.trim() || busy}>{busy ? <Clock3 size={18} /> : <Send size={18} />}</button>
+          </div>
+        </form>
+        <p className="composer-disclaimer">Terra AI is not connected yet. Search results shown here come only from the existing approved-source index.</p>
       </section>
-      <section className="how-section" id="how-it-works">
-        <div className="section-heading centered"><div className="eyebrow dark">A CLEARER WAY TO RESEARCH</div><h2>From a search to a useful record set</h2><p>Start with the information you have. Review what can be retrieved. Understand where every result came from.</p></div>
-        <div className="steps">
-          <article className="step"><span className="step-no">01</span><div className="step-icon"><Search /></div><h3>Search</h3><p>Start with a person&apos;s name, a parcel identifier, or a document reference.</p></article>
-          <article className="step"><span className="step-no">02</span><div className="step-icon"><FileSearch /></div><h3>Discover</h3><p>See whether relevant records may be available. Actual matches are shown only when supported by retrieved sources.</p></article>
-          <article className="step"><span className="step-no">03</span><div className="step-icon"><FileText /></div><h3>Retrieve</h3><p>Request available records and receive source details, retrieval dates, and document copies where authorised.</p></article>
-        </div>
-      </section>
-      <section className="records-section" id="records">
-        <div className="records-heading"><div><div className="eyebrow dark">RECORDS WE PLAN TO SUPPORT</div><h2>Different records. One organised view.</h2></div><span className="records-tag">Roadmap · India-wide</span></div>
-        <div className="record-grid">
-          <div className="record-item"><span><FileText /></span><div><b>7/12 and 8A</b><small>Revenue record extracts</small></div><ChevronDown size={15} /></div>
-          <div className="record-item"><span><Landmark /></span><div><b>Property Card</b><small>Urban property records</small></div><ChevronDown size={15} /></div>
-          <div className="record-item"><span><FileSearch /></span><div><b>Index II</b><small>Registered transaction index</small></div><ChevronDown size={15} /></div>
-          <div className="record-item"><span><Building2 /></span><div><b>Mutation / Ferfar</b><small>Mutation entries and history</small></div><ChevronDown size={15} /></div>
-        </div>
-      </section>
-      <section className="disclaimer"><ShieldCheck size={20} /><p><b>Important:</b> This service is designed for property information and document discovery. Government-record entries can be incomplete, delayed, disputed, or inconsistent. Our reports will identify their sources and will not be represented as legal proof of ownership or a title certificate.</p></section>
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Landmark size={18} /></span><span>Property<span className="brand-light">Intelligence</span></span></a><span>Independent platform · Product name provisional</span><span>© 2026 Property Intelligence</span></footer>
+      <footer className="terra-footer"><span>Property Intelligence · Independent platform</span><span>Informational research, not proof of ownership or title</span></footer>
     </main>
   );
 }
