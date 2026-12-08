@@ -129,8 +129,8 @@ export default function Home() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            type: parsed.kind === "person" ? "PERSON" : "PARCEL",
-            ...(parsed.payload || {})
+            ...(parsed.payload || {}),
+            type: parsed.kind === "person" ? "PERSON" : "PARCEL"
           })
         });
         const body = await discovery.json();
@@ -258,7 +258,7 @@ export default function Home() {
         </aside>
       </div>
 
-      <section className="chat-dock" aria-label="Terra AI conversation">
+      {workspace === "chat" && <section className="chat-dock" aria-label="Terra AI conversation">
         <div className="chat-dock-heading"><div className="terra-orb"><Sparkles size={17} /></div><div><b>Terra AI</b><small>Contextual property investigation</small></div><span className="preview-label">AI PROVIDER NOT CONNECTED</span></div>
         <div className="chat-messages" aria-live="polite">
           {messages.slice(-4).map((message) => (
@@ -284,7 +284,7 @@ export default function Home() {
           </div>
         </form>
         <p className="composer-disclaimer">Terra AI is not connected yet. Search results shown here come only from the existing approved-source index.</p>
-      </section>
+      </section>}
       <footer className="terra-footer"><span>Property Intelligence · Independent platform</span><span>Informational research, not proof of ownership or title</span></footer>
     </main>
   );
