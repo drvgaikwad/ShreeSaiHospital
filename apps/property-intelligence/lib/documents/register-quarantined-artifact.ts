@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { authorizeParcelAccessByPurchase } from "@/lib/payments/parcel-access";
+import { isSafePrivateArtifactMetadata } from "./artifact-policy";
 
 const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/tiff"]);
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -55,6 +56,14 @@ export async function registerQuarantinedArtifact(
   if (access.outcome === "AUTHENTICATION_REQUIRED") return { outcome: "AUTHENTICATION_REQUIRED" };
   if (access.outcome !== "ENTITLED") return { outcome: "ACCESS_DENIED" };
   if (job.accountId !== access.accountId || job.parcelId !== access.parcelId) return { outcome: "ACCESS_DENIED" };
+  if (!isSafePrivateArtifactMetadata({
+    accountId: access.accountId,
+    storageObjectKey: input.storageObjectKey,
+    mimeType: input.mimeType,
+    byteSize: input.byteSize,
+    sha256: input.sha256,
+    encryptionKeyVersion: input.encryptionKeyVersion
+  })) return { outcome: "INVALID_ARTIFACT" };
   if (job.status !== "IN_PROGRESS") return { outcome: "JOB_NOT_IN_PROGRESS" };
   if (!job.sourceRegistry.enabled || !job.sourceRegistry.termsReviewed) return { outcome: "SOURCE_NOT_APPROVED" };
 
@@ -65,9 +74,6 @@ export async function registerQuarantinedArtifact(
     });
     if (!sourceRecord) return { outcome: "SOURCE_RECORD_MISMATCH" };
   }
-
-  const objectAccount = input.storageObjectKey.split("/")[1];
-  if (objectAccount !== job.accountId) return { outcome: "INVALID_ARTIFACT" };
 
   try {
     const artifact = await db.$transaction(async tx => {
