@@ -23,6 +23,11 @@ class PageResult:
     mean_ocr_confidence: float | None = None
 
 
+def validate_page_count(page_count: int) -> None:
+    if page_count < 1 or page_count > MAX_PAGES:
+        raise ValueError("page_limit_exceeded")
+
+
 def _clean_text(value: str) -> str:
     value = value.replace("\x00", "")
     value = re.sub(r"\r\n?", "\n", value)
@@ -63,8 +68,7 @@ def extract_pages(content: bytes, mime_type: str) -> list[PageResult]:
         with fitz.open(stream=content, filetype="pdf") as pdf:
             if pdf.needs_pass:
                 raise ValueError("encrypted_pdf")
-            if pdf.page_count < 1 or pdf.page_count > MAX_PAGES:
-                raise ValueError("page_limit_exceeded")
+            validate_page_count(pdf.page_count)
             for index, page in enumerate(pdf, start=1):
                 text = _clean_text(page.get_text("text"))
                 if text:

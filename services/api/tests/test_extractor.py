@@ -1,7 +1,7 @@
 import fitz
 import pytest
 
-from app.extractor import MAX_PAGES, extract_pages
+from app.extractor import extract_pages, validate_page_count
 
 
 def test_extracts_embedded_pdf_text_with_page_number():
@@ -19,13 +19,15 @@ def test_extracts_embedded_pdf_text_with_page_number():
     assert "Property deed page one" in pages[0].text
 
 
-def test_rejects_empty_pdf():
-    pdf = fitz.open()
-    content = pdf.tobytes()
-    pdf.close()
-
+@pytest.mark.parametrize("page_count", [0, 101])
+def test_rejects_page_counts_outside_supported_range(page_count):
     with pytest.raises(ValueError, match="page_limit_exceeded"):
-        extract_pages(content, "application/pdf")
+        validate_page_count(page_count)
+
+
+def test_accepts_supported_page_count():
+    validate_page_count(1)
+    validate_page_count(100)
 
 
 def test_rejects_unsupported_mime():
