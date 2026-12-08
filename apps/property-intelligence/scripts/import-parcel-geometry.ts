@@ -43,8 +43,14 @@ function validateGeometry(geometry: Geometry): { type: string; coordinates: unkn
         return geometry.coordinates.map(polygon);
       })();
   if (!positions.length) throw new Error("Geometry has no coordinates.");
-  const xs = positions.map(p => p[0]), ys = positions.map(p => p[1]);
-  return { type: geometry.type, coordinates, bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+  let minLongitude = Infinity, minLatitude = Infinity, maxLongitude = -Infinity, maxLatitude = -Infinity;
+  for (const point of positions) {
+    minLongitude = Math.min(minLongitude, point[0]);
+    minLatitude = Math.min(minLatitude, point[1]);
+    maxLongitude = Math.max(maxLongitude, point[0]);
+    maxLatitude = Math.max(maxLatitude, point[1]);
+  }
+  return { type: geometry.type, coordinates, bbox: [minLongitude, minLatitude, maxLongitude, maxLatitude] };
 }
 async function main() {
   const path = process.argv[2], operator = process.env.IMPORT_OPERATOR_ID?.trim();
