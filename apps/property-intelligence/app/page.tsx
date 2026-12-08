@@ -401,14 +401,14 @@ export default function Home() {
                   {!isPersonSearch && source.registration?.considerationAmount && <><dt>Consideration (recorded)</dt><dd>{"₹" + Number(source.registration.considerationAmount).toLocaleString("en-IN")}</dd></>}
                   {!isPersonSearch && source.registration?.marketValue && <><dt>Market value (recorded)</dt><dd>{"₹" + Number(source.registration.marketValue).toLocaleString("en-IN")}</dd></>}
                   {!isPersonSearch && source.registration?.documentAvailability && <><dt>Document availability</dt><dd>{source.registration.documentAvailability}</dd></>}
-                  {isPersonSearch ? <><dt>Preview status</dt><dd>Potential candidate · not yet unlocked</dd></> : <><dt>Record type</dt><dd>{source.recordType || "Not supplied"}</dd>
+                  {isPersonSearch || source.teaser ? <><dt>Preview status</dt><dd>Record availability preview · not yet unlocked</dd></> : <><dt>Record type</dt><dd>{source.recordType || "Not supplied"}</dd>
                   <dt>Record status</dt><dd>{source.recordStatus || "Not supplied"}</dd>
                   <dt>Source registry</dt><dd>{source.source || "Not supplied"}</dd>
                   <dt>Published</dt><dd>{formatDate(source.publishedAt)}</dd>
                   <dt>Retrieved</dt><dd>{formatDate(source.retrievedAt)}</dd>
                   <dt>Access method</dt><dd>{source.accessMethod || "Not supplied"}</dd></>}
                 </dl>
-                {!isPersonSearch && source.teaser && <p className="record-caveat">A possible registration record is indexed. Full Index II details and deed copies are reserved for paid unlock. Checkout and authorised document retrieval are not connected yet.</p>}
+                {!isPersonSearch && source.teaser && <p className="record-caveat">Potential indexed records are available. Source identities, document references and full record details remain hidden until an authorised paid unlock. Checkout and retrieval are not connected yet.</p>}
                 {!isPersonSearch && source.sourceUrl && <a className="source-link" href={source.sourceUrl} target="_blank" rel="noreferrer">Open source registry <ArrowUp size={13} /></a>}
                 {!isPersonSearch && <p className="record-caveat">Index II is a registration summary, not the full registered deed. A copy is shown as available only when an authorised source confirms access. This record is not a legal determination of ownership or title.</p>}
                 {isPersonSearch && <p className="record-caveat">Name-based discovery is informational. It does not verify identity, current ownership or title. Checkout and authorised retrieval are not connected yet.</p>}
