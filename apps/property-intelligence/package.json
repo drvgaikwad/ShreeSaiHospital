@@ -16,7 +16,8 @@
     "db:import-geography": "tsx scripts/import-geography.ts",
     "db:fetch-maharashtra-geography": "tsx scripts/fetch-maharashtra-geography.ts",
     "db:import-parcel-geometry": "tsx scripts/import-parcel-geometry.ts",
-    "db:import-geography-crosswalk": "tsx scripts/import-geography-crosswalk.ts"
+    "db:import-geography-crosswalk": "tsx scripts/import-geography-crosswalk.ts",
+    "db:review-parcel-geometry": "tsx scripts/review-parcel-geometry.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
