@@ -6,7 +6,7 @@ export type EvidenceField = {
   confidence: "HIGH" | "MEDIUM";
 };
 export type DocumentIntelligenceResult = {
-  languageHints: Array<"EN" | "MR" | "HI" | "MIXED" | "UNKNOWN">;
+  languageHints: Array<"EN" | "DEVANAGARI" | "MIXED" | "UNKNOWN">;
   identifiers: {
     ulpin: EvidenceField[];
     surveyOrGatNumber: EvidenceField[];
@@ -66,7 +66,7 @@ export function analyseOcrPages(pages: OcrPage[]): DocumentIntelligenceResult {
   const hasDevanagari = /[\u0900-\u097F]/.test(allText);
   const languageHints: DocumentIntelligenceResult["languageHints"] = [];
   if (hasMr && hasLatin) languageHints.push("MIXED");
-  else if (hasDevanagari) languageHints.push("MR", "HI");
+  else if (hasDevanagari) languageHints.push("DEVANAGARI");
   else if (hasLatin) languageHints.push("EN");
   else languageHints.push("UNKNOWN");
 
