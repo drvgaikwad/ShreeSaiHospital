@@ -37,11 +37,21 @@ test("includes ULPIN in source-record version hashing", () => {
   assert.notEqual(hashImportRecord(first), hashImportRecord(second));
 });
 
-test("rejects malformed batch structure rather than inventing a parcel identifier", () => {
-  assert.throws(() => validateImportBatch({
+test("allows legacy parcels with no ULPIN and does not fabricate one", () => {
+  const legacy = validateImportBatch({
     sourceRegistryId: "approved-maharashtra-source",
     accessMethod: "OFFICIAL_API",
     retrievedAt: "2026-12-08T10:00:00.000Z",
-    records: [{ externalRecordKey: "x", recordType: "REVENUE_RECORD", stateCode: "MH", district: "Pune", taluka: "Haveli", village: "Example village", parties: [] }]
-  }), /records/);
+    records: [{
+      externalRecordKey: "legacy-record",
+      recordType: "REVENUE_RECORD",
+      stateCode: "MH",
+      district: "Pune",
+      taluka: "Haveli",
+      village: "Example village",
+      surveyNumber: "123",
+      parties: []
+    }]
+  });
+  assert.equal(legacy.records[0].ulpin, undefined);
 });
