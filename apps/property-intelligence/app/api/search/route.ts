@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
     const subRegistrarOffice = clean(body.subRegistrarOffice, 180);
     const registrationYear = Number(body.registrationYear);
     if (village.length < 2 || (!registrationNumber && !documentNumber && !surveyNumber)) return NextResponse.json({ error: "Enter a village and at least one Index II/document number or survey/Gat number." }, { status: 400 });
+    if (documentNumber && (!body.registrationYear || !subRegistrarOffice)) return NextResponse.json({ error: "A document-number search requires its registration year and Sub-Registrar office." }, { status: 400 });
     if (body.registrationYear !== undefined && (!Number.isInteger(registrationYear) || registrationYear < 1800 || registrationYear > 2200)) return NextResponse.json({ error: "Enter a valid registration year." }, { status: 400 });
     type = SearchType.REGISTRATION;
     payload = { village, district, registrationNumber, documentNumber, surveyNumber, subRegistrarOffice, ...(body.registrationYear !== undefined ? { registrationYear: String(registrationYear) } : {}) };
