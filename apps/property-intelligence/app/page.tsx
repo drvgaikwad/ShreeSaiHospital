@@ -51,7 +51,7 @@ type ChatMessage = { id: number; role: "user" | "assistant"; text: string; sugge
 const generalHints = [
   "Search a person, village, survey number or document…",
   "Find possible parcels in a village…",
-  "Search by a land parcel identifier…",
+  "Search by ULPIN / Bhu-Aadhaar…",
   "Search Index II by registration number and village…",
   "Find a registered sale deed…",
   "Explore registration history for a survey number…"
@@ -84,6 +84,8 @@ function parseSearch(raw: string): { kind: SearchKind; payload?: Record<string, 
   const value = raw.trim();
   const person = value.match(/^person\s*:\s*(.+?)\s*(?:\||,|;|\bin\b)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
   if (person) return { kind: "person", payload: { type: "person", name: person[1].trim(), village: person[2].trim() } };
+  const ulpin = value.match(/^ulpin\s*[:#]?\s*([A-Za-z0-9-]{8,40})$/i);
+  if (ulpin) return { kind: "parcel", payload: { type: "parcel", ulpin: ulpin[1].trim() } };
   const parcel = value.match(/^(?:survey|gat|parcel)\s*[:#]?\s*([\w./-]+)\s*(?:\||,|;|\bin\b)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
   if (parcel) return { kind: "parcel", payload: { type: "parcel", surveyNumber: parcel[1].trim(), village: parcel[2].trim() } };
   const indexProperty = value.match(/^index\s*ii\s*[:#]?\s*(?:survey|gat|property|cts|plot)\s*[:#]?\s*([\w./-]+)\s*(?:\||,|;)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
@@ -99,7 +101,7 @@ function parseSearch(raw: string): { kind: SearchKind; payload?: Record<string, 
   }
   return {
     kind: "unknown",
-    explanation: "Use a clear search prefix: person: name | village, survey: number | village, Index II: survey 694 | village, or Index II: document number | year | Sub-Registrar office | village."
+    explanation: "Use a clear search prefix: person: name | village, survey: number | village, ULPIN: unique parcel code, Index II: survey 694 | village, or Index II: document number | year | Sub-Registrar office | village."
   };
 }
 
@@ -158,7 +160,7 @@ export default function Home() {
     if (!parsed.payload) {
       const message = parsed.explanation || "I could not identify the search type.";
       setStatusText(message);
-      setMessages((items) => [...items, { id: Date.now(), role: "user", text: value }, { id: Date.now() + 1, role: "assistant", text: message, suggestions: ["person: full name | village", "survey: survey number | village", "document: registration reference"] }]);
+      setMessages((items) => [...items, { id: Date.now(), role: "user", text: value }, { id: Date.now() + 1, role: "assistant", text: message, suggestions: ["person: full name | village", "survey: survey number | village", "ULPIN: parcel identifier", "Index II: survey number | village"] }]);
       setBusy(false);
       setWorkspace("chat");
       return;
