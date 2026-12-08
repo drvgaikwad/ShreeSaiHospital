@@ -12,7 +12,7 @@ export type PersonCandidateInput = {
  * Return an unpaid, locality-only candidate teaser. Deliberately excludes all
  * parcel identifiers, source-record identifiers and person/party associations.
  */
-export function buildPersonCandidateTeasers(input: PersonCandidateInput[]) {
+export function buildPersonCandidateTeasers(input: PersonCandidateInput[], tokenByParcelId?: Map<string, string>) {
   const seen = new Set<string>();
   const unique = input.filter(item => {
     if (!item.parcelId || seen.has(item.parcelId)) return false;
@@ -20,7 +20,7 @@ export function buildPersonCandidateTeasers(input: PersonCandidateInput[]) {
     return true;
   });
   return unique.map((item, index) => ({
-    recordId: randomUUID(),
+    recordId: tokenByParcelId?.get(item.parcelId) ?? randomUUID(),
     recordType: "Potential parcel candidate",
     teaser: true,
     candidateNumber: index + 1,
