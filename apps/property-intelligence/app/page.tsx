@@ -2,9 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
-  ArrowUp, Building2, CheckCircle2, ChevronRight, CircleHelp, Clock3,
-  FileSearch, FileText, Layers, LocateFixed, Map as MapIcon, MapPin,
-  MessageCircle, Plus, Search, Send, ShieldCheck, Sparkles, UserRound, X
+  ArrowUp, ChevronRight, CircleHelp, Clock3, Layers, LocateFixed,
+  Map as MapIcon, MapPin, MessageCircle, Plus, Search, Send, ShieldCheck, Sparkles, X
 } from "lucide-react";
 
 type Workspace = "map" | "chat";
@@ -74,7 +73,7 @@ export default function Home() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 1, role: "assistant", text: "Welcome. Search for a person, land parcel or document using the omnibox. I’ll keep the investigation context here as you move between Map and Chat." }
   ]);
-  const [selectedSuggestion, setSelectedSuggestion] = useState("");
+  const [mapZoom, setMapZoom] = useState(1);
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
 
   const hints = useMemo(() => {
@@ -101,7 +100,6 @@ export default function Home() {
     setActiveSearch(value);
     setStatusText("");
     setResult(null);
-    setSelectedSuggestion("");
     const parsed = parseSearch(value);
 
     if (!parsed.payload) {
@@ -172,7 +170,6 @@ export default function Home() {
   }
 
   function chooseSuggestion(value: string) {
-    setSelectedSuggestion(value);
     setChatDraft(value);
     setQuery(value);
   }
@@ -218,7 +215,7 @@ export default function Home() {
           <div className="map-topline"><div><b>Explore land parcels</b><span>Search a location or select a map area</span></div><button type="button" aria-label="Locate map" className="map-tool" onClick={() => setStatusText("Map positioning is illustrative until a live map and approved parcel-geometry source are connected.")}><LocateFixed size={18} /></button></div>
           <div className="map-canvas">
             <div className="map-grid-lines" />
-            <svg className="parcel-art" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" aria-label="Illustrative parcel boundary canvas">
+            <svg className="parcel-art" style={{ transform: `scale(${mapZoom})` }} viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" aria-label="Illustrative parcel boundary canvas">
               <path d="M40 80 L235 45 L325 118 L300 250 L105 278 L25 190 Z" />
               <path d="M235 45 L440 65 L485 190 L325 118 Z" />
               <path d="M485 190 L660 115 L850 160 L810 325 L620 350 L530 270 Z" />
@@ -230,7 +227,7 @@ export default function Home() {
             </svg>
             <div className="map-center-marker"><MapPin size={23} fill="currentColor" /></div>
             <div className="map-disclaimer"><MapIcon size={14} /> Illustrative map canvas · parcel geometry not connected</div>
-            <div className="map-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
+            <div className="map-zoom"><button type="button" aria-label="Zoom in" onClick={() => setMapZoom((zoom) => Math.min(1.5, zoom + 0.1))}>+</button><button type="button" aria-label="Zoom out" onClick={() => setMapZoom((zoom) => Math.max(0.8, zoom - 0.1))}>−</button></div>
           </div>
           <div className="map-bottom-note"><ShieldCheck size={15} /> Actual parcel boundaries will appear only from an approved, attributable data source.</div>
         </section>
