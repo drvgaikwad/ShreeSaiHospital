@@ -41,3 +41,7 @@ Configure DATABASE_URL and a randomly generated 32-byte hex DATA_ENCRYPTION_KEY.
 3. Add Marathi/English normalisation and transliteration aliases with provenance.
 4. Add evidence-based discovery and duplicate resolution.
 5. Add authentication, consent, payment ledger, AI usage metering, and document delivery.
+
+
+## Runtime smoke test
+GitHub Actions builds the production bundle, starts `next start` on the loopback interface, and requests the home page over HTTP. This checks the production server process and page response only; database-backed searches still require PostgreSQL and secrets.
