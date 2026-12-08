@@ -29,6 +29,7 @@ export async function createGatewayOrderFromQuote(
 
   const quote = await db.parcelCheckoutQuote.findUnique({ where: { id: input.quoteId } });
   if (!quote || quote.accountId !== customer.accountId) return { outcome: "QUOTE_NOT_FOUND" };
+  if (quote.idempotencyKey !== input.idempotencyKey) return { outcome: "INVALID_REQUEST" };
 
   let order = await db.parcelPurchaseOrder.findUnique({ where: { checkoutQuoteId: quote.id } });
   if (order && order.provider !== adapter.provider) return { outcome: "PROVIDER_MISMATCH", purchaseOrderId: order.id };
