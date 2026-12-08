@@ -99,7 +99,7 @@ function parseSearch(raw: string): { kind: SearchKind; payload?: Record<string, 
   }
   return {
     kind: "unknown",
-    explanation: "Use a clear search prefix so the correct record search can be selected: person: name | village, survey: number | village, or document: reference."
+    explanation: "Use a clear search prefix: person: name | village, survey: number | village, Index II: survey 694 | village, or Index II: document number | year | Sub-Registrar office | village."
   };
 }
 
