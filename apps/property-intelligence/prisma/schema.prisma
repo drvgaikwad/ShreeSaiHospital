@@ -451,6 +451,7 @@ model CustomerAccount {
   checkoutQuotes ParcelCheckoutQuote[]
   documentRetrievalJobs DocumentRetrievalJob[]
   documentArtifacts DocumentArtifact[]
+  ocrJobs OcrProcessingJob[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([createdAt])
@@ -646,7 +647,8 @@ model DocumentArtifact {
   retrievedAt DateTime @default(now())
   retentionUntil DateTime?
   createdAt DateTime @default(now())
-  ocrJobs OcrProcessingJob[]\n  retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Restrict)
+  ocrJobs OcrProcessingJob[]
+  retrievalJob DocumentRetrievalJob @relation(fields: [retrievalJobId], references: [id], onDelete: Restrict)
   sourceRecord SourceRecord? @relation(fields: [sourceRecordId], references: [id], onDelete: Restrict)
   account CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
   parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Restrict)
