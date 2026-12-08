@@ -21,10 +21,15 @@ services:
       dockerfile: services/api/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://property:property@db:5432/property_intel
+      ENABLE_DOCUMENT_UPLOADS: "true"
+      DOCUMENT_STORAGE_DIR: /data/documents
     ports:
       - "8000:8000"
+    volumes:
+      - property_documents:/data/documents
     depends_on:
       db:
         condition: service_healthy
 volumes:
   property_pgdata:
+  property_documents:
