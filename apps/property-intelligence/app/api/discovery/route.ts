@@ -91,17 +91,29 @@ export async function POST(request: NextRequest) {
         orderBy: { retrievedAt: "desc" },
         take: 50
       });
+      const byParcel = new Map<string, typeof records>();
+      for (const record of records) {
+        if (!record.parcel) continue;
+        const group = byParcel.get(record.parcel.id) || [];
+        group.push(record);
+        byParcel.set(record.parcel.id, group);
+      }
+      const teasers = Array.from(byParcel.values()).map((group, index) => {
+        const parcel = group[0].parcel!;
+        return {
+          recordId: "parcel-preview-" + (index + 1),
+          recordType: "Parcel record preview",
+          teaser: true,
+          indexedRecordCount: group.length,
+          parcel: { village: { name: parcel.village.name, taluka: { name: parcel.village.taluka.name, district: { name: parcel.village.taluka.district.name, state: { name: parcel.village.taluka.district.state.name } } } } }
+        };
+      });
       return NextResponse.json({
-        status: records.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
-        message: records.length
-          ? "These are indexed record matches, not a title or ownership determination."
+        status: teasers.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
+        message: teasers.length
+          ? "Potential indexed records are available for this parcel. Source identities, document references and full record details are withheld until an authorised paid unlock. These matches do not establish ownership or title."
           : "No matching records were found in approved, indexed sources. This does not mean that no government record exists.",
-        results: records.map((r) => ({
-          recordId: r.id, recordType: r.recordType, recordStatus: r.status,
-          source: r.sourceRegistry.name, sourceUrl: r.sourceRegistry.officialUrl,
-          accessMethod: r.sourceRegistry.accessMethod, publishedAt: r.sourcePublishedAt,
-          retrievedAt: r.retrievedAt, contentHash: r.contentHash, parcel: r.parcel
-        }))
+        results: teasers
       });
     }
 
