@@ -267,6 +267,7 @@ model SourceRecord {
   parcel PropertyParcel? @relation(fields: [parcelId], references: [id])
   partyLinks ParcelPersonLink[]
   nameVariants PersonNameVariant[]
+  registrationDetail RegistrationDetail?
   @@unique([sourceRegistryId, externalRecordKey, contentHash])
   @@index([parcelId, retrievedAt])
   @@index([recordType, status])
