@@ -48,6 +48,7 @@ test("extracted values are bounded and field-specific validated", () => {
   assert.equal(validateExtractedField({ ...base, fieldType: "DATE", value: "31/02/2024" }), false);
   assert.equal(validateExtractedField({ ...base, fieldType: "DATE", value: "29/02/2024" }), true);
   assert.equal(validateExtractedField({ ...base, fieldType: "DATE", value: "२९/०२/२०२४" }), true);
+  assert.equal(validateExtractedField({ ...base, fieldType: "DATE", value: "2024-99-99" }), false);
 });
 
 test("review decisions map to explicit audit states", () => {
