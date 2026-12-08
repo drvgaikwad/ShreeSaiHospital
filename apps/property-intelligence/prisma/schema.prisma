@@ -136,6 +136,8 @@ model GeographyImportBatch {
   sourcePublishedAt DateTime?
   retrievedAt DateTime
   recordCount Int
+  crosswalkApprovedCount Int @default(0)
+  crosswalkUnresolvedCount Int @default(0)
   createdAt DateTime @default(now())
   sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
   states State[] @relation("StateSourceBatch")
