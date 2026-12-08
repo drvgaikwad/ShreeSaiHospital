@@ -2,10 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isParcelGeometryEligible } from "../lib/discovery/parcel-geometry-policy";
 
-const approved = { verificationStatus: "VERIFIED", sourceRegistry: { enabled: true, termsReviewed: true, recordCategory: "PARCEL_GEOMETRY" } };
+const approved = {
+  verificationStatus: "VERIFIED",
+  sourceRegistry: { enabled: true, termsReviewed: true, recordCategory: "PARCEL_GEOMETRY" },
+  hasParcelEntitlement: true
+};
 
-test("verified geometry from an enabled and reviewed geometry source is eligible", () => {
+test("verified geometry from an approved source is eligible only with a parcel entitlement", () => {
   assert.equal(isParcelGeometryEligible(approved), true);
+  assert.equal(isParcelGeometryEligible({ ...approved, hasParcelEntitlement: false }), false);
+});
+
+test("missing entitlement fails closed", () => {
+  const { hasParcelEntitlement: _ignored, ...withoutEntitlement } = approved;
+  assert.equal(isParcelGeometryEligible(withoutEntitlement as typeof approved), false);
 });
 
 test("unreviewed, disabled, unreviewed-source and wrong-category geometry fail closed", () => {
