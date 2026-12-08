@@ -223,6 +223,7 @@ model PropertyParcel {
   checkoutQuotes ParcelCheckoutQuote[]
   documentRetrievalJobs DocumentRetrievalJob[]
   documentArtifacts DocumentArtifact[]
+  ocrJobs OcrProcessingJob[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([villageId, surveyNumber, subDivision])
