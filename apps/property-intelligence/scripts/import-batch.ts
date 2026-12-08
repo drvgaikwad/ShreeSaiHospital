@@ -126,6 +126,29 @@ async function main() {
         }
       });
 
+      if (record.registration) {
+        const registration = record.registration;
+        await tx.registrationDetail.create({
+          data: {
+            sourceRecordId: sourceRecord.id,
+            indexType: registration.indexType || "INDEX_II",
+            registrationNumber: registration.registrationNumber,
+            documentNumber: registration.documentNumber,
+            registrationYear: registration.registrationYear,
+            subRegistrarOffice: registration.subRegistrarOffice,
+            instrumentType: registration.instrumentType,
+            executionDate: registration.executionDate ? new Date(registration.executionDate) : null,
+            registrationDate: registration.registrationDate ? new Date(registration.registrationDate) : null,
+            considerationAmount: registration.considerationAmount,
+            marketValue: registration.marketValue,
+            documentAvailability: registration.documentAvailability,
+            documentAccessReferenceEnc: registration.documentAccessReference
+              ? encryptedEnvelope(registration.documentAccessReference)
+              : null
+          }
+        });
+      }
+
       if (parcel) {
         for (const party of record.parties) {
           // Do not merge people merely because their names match. Identity
