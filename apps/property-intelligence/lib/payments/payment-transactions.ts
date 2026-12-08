@@ -251,7 +251,7 @@ export async function processVerifiedFullRefund(
       return { outcome: "REFUND_APPLIED", purchaseOrderId: order.id };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    return classifyTransactionError(error, notification.provider, notification.providerEventId);
+    return classifyTransactionError(db, error, notification.provider, notification.providerEventId);
   }
 }
 
@@ -269,13 +269,17 @@ function validNotification(
 }
 
 async function classifyTransactionError(
+  db: PrismaClient,
   error: unknown,
   provider: string,
   providerEventId: string
 ): Promise<PaymentProcessingResult> {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
-      const existing = await db.paymentWebhookEvent.findUnique({\n        where: { provider_providerEventId: { provider, providerEventId } },\n        select: { id: true }\n      }).catch(() => null);
+      const existing = await db.paymentWebhookEvent.findUnique({
+        where: { provider_providerEventId: { provider, providerEventId } },
+        select: { id: true }
+      }).catch(() => null);
       if (existing) return { outcome: "DUPLICATE_EVENT" };
       return { outcome: "MANUAL_REVIEW", reason: "UNIQUE_CONSTRAINT_CONFLICT" };
     }
@@ -283,4 +287,3 @@ async function classifyTransactionError(
   }
   return { outcome: "MANUAL_REVIEW", reason: "TRANSACTION_FAILED" };
 }
-
