@@ -55,8 +55,8 @@ jobs:
 
             SELECT count(*) INTO source_count
               FROM source_registry WHERE source_code LIKE 'MH-%';
-            IF source_count <> 4 THEN
-              RAISE EXCEPTION 'Expected 4 registered Maharashtra sources, found %', source_count;
+            IF source_count <> 5 THEN
+              RAISE EXCEPTION 'Expected 5 registered Maharashtra sources, found %', source_count;
             END IF;
 
             SELECT count(*) INTO automated_count
