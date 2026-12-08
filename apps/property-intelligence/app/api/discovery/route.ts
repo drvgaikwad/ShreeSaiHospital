@@ -9,6 +9,20 @@ type PersonQuery = { type: "PERSON"; name: string; village: string; district?: s
 type Query = ParcelQuery | PersonQuery;
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
+const parcelDetails = {
+  include: {
+    village: {
+      include: {
+        taluka: {
+          include: {
+            district: { include: { state: true } }
+          }
+        }
+      }
+    }
+  }
+};
+
 export async function POST(request: NextRequest) {
   let body: Query;
   try { body = await request.json() as Query; }
@@ -38,12 +52,9 @@ export async function POST(request: NextRequest) {
           parcel: { surveyNumber, village: geography },
           sourceRegistry: { enabled: true, termsReviewed: true }
         },
-        select: {
-          id: true, recordType: true, status: true, sourcePublishedAt: true, retrievedAt: true, contentHash: true,
-          sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
-          parcel: { select: { surveyNumber: true, subDivision: true, village: { select: { name: true, taluka: { select: { name: true, district: { select: { name: true, state: { select: { name: true, code: true } } } } } } } } }
-        },
-        orderBy: { retrievedAt: "desc" }, take: 50
+        include: { sourceRegistry: true, parcel: parcelDetails },
+        orderBy: { retrievedAt: "desc" },
+        take: 50
       });
       return NextResponse.json({
         status: records.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
@@ -71,17 +82,13 @@ export async function POST(request: NextRequest) {
             parcel: { village: geography }
           }
         },
-        select: {
-          role: true, roleAsRecorded: true, validFrom: true, validTo: true,
+        include: {
           sourceRecord: {
-            select: {
-              id: true, recordType: true, status: true, sourcePublishedAt: true, retrievedAt: true,
-              sourceRegistry: { select: { name: true, officialUrl: true } },
-              parcel: { select: { surveyNumber: true, subDivision: true, village: { select: { name: true, taluka: { select: { name: true, district: { select: { name: true, state: { select: { name: true, code: true } } } } } } } } }
-            }
+            include: { sourceRegistry: true, parcel: parcelDetails }
           }
         },
-        orderBy: { createdAt: "desc" }, take: 50
+        orderBy: { createdAt: "desc" },
+        take: 50
       });
       return NextResponse.json({
         status: links.length ? "POSSIBLE_RECORD_MATCHES" : "NO_INDEXED_RECORDS",
