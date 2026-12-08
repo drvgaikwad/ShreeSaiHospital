@@ -112,6 +112,7 @@ model Village {
   language String? @db.VarChar(20)
   taluka Taluka @relation(fields: [talukaId], references: [id])
   parcels PropertyParcel[]
+  registrationDetails RegistrationDetail[]
   sourceBatchId String?
   sourceBatch GeographyImportBatch? @relation("VillageSourceBatch", fields: [sourceBatchId], references: [id])
   aliases GeographyAlias[] @relation("VillageAliases")
@@ -304,6 +305,8 @@ model DiscoveryRun {
 
 model RegistrationDetail {
   id String @id @default(cuid())
+  villageId String
+  village Village @relation(fields: [villageId], references: [id])
   sourceRecordId String @unique
   indexType String @default("INDEX_II") @db.VarChar(40)
   registrationNumber String? @db.VarChar(120)
@@ -320,6 +323,7 @@ model RegistrationDetail {
   documentAccessReferenceEnc String? @db.Text
   sourceRecord SourceRecord @relation(fields: [sourceRecordId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  @@index([villageId, registrationDate])
   @@index([registrationNumber, registrationYear])
   @@index([documentNumber, registrationYear])
   @@index([subRegistrarOffice, registrationDate])
