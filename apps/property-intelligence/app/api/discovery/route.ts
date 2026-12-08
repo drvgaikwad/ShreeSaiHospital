@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
       const documentNumber = clean(body.documentNumber, 120);
       const surveyNumber = clean(body.surveyNumber, 100);
       const subRegistrarOffice = clean(body.subRegistrarOffice, 180);
-      const registrationYear = body.registrationYear;
+      const registrationYear = body.registrationYear === undefined ? undefined : Number(body.registrationYear);
       if (!registrationNumber && !documentNumber && !surveyNumber) return NextResponse.json({ error: "Provide an Index II number, document number, or survey/Gat number." }, { status: 400 });
       const detailFilter = {
         ...(registrationNumber ? { registrationNumber: { equals: registrationNumber, mode: "insensitive" as const } } : {}),
