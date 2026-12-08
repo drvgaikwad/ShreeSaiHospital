@@ -89,7 +89,7 @@ export function analyseOcrPages(pages: OcrPage[]): DocumentIntelligenceResult {
 
   const dates: EvidenceField[] = [];
   for (const page of safePages) {
-    const pattern = /\b(?:[0-3]?\d[/-][01]?\d[/-](?:19|20)\d{2}|(?:19|20)\d{2}[/-][01]?\d[/-][0-3]?\d)\b/g;
+    const pattern = /(?<![0-9०-९])(?:[0-3०-३]?[0-9०-९][/-][01०१]?[0-9०-९][/-][0-9०-९]{4}|[0-9०-९]{4}[/-][01०१]?[0-9०-९][/-][0-3०-३]?[0-9०-९])(?![0-9०-९])/g;
     for (const match of page.text.matchAll(pattern)) {
       dates.push(evidence(page.pageNumber, match[0], match[0], "MEDIUM"));
     }
