@@ -53,5 +53,5 @@ export function compareReviewedDocumentFacts(
       : rightValues.length === 0 ? "ONLY_IN_LEFT"
       : "CHANGED";
     return { fieldType, outcome, leftValues, rightValues };
-  });
+  }).filter((item) => item.leftValues.length > 0 || item.rightValues.length > 0);
 }
