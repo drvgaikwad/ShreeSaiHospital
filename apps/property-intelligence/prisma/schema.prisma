@@ -219,6 +219,7 @@ model PropertyParcel {
   geometries ParcelGeometry[]
   purchaseOrders ParcelPurchaseOrder[]
   entitlements ParcelEntitlement[]
+  discoveryTokens ParcelDiscoveryToken[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@unique([villageId, surveyNumber, subDivision])
@@ -513,4 +514,20 @@ model PaymentWebhookEvent {
   @@unique([provider, providerEventId])
   @@index([status, receivedAt])
   @@index([purchaseOrderId])
+}
+
+
+// Short-lived server-side mapping from an opaque teaser to its parcel.
+// The raw token is returned once; only its SHA-256 hash is stored.
+model ParcelDiscoveryToken {
+  id String @id @default(cuid())
+  tokenHash String @unique @db.VarChar(64)
+  parcelId String
+  discoveryType String @db.VarChar(20)
+  expiresAt DateTime
+  redeemedAt DateTime?
+  createdAt DateTime @default(now())
+  parcel PropertyParcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
+  @@index([parcelId, expiresAt])
+  @@index([expiresAt])
 }
