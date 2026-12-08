@@ -88,6 +88,8 @@ function parseSearch(raw: string): { kind: SearchKind; payload?: Record<string, 
   if (parcel) return { kind: "parcel", payload: { type: "parcel", surveyNumber: parcel[1].trim(), village: parcel[2].trim() } };
   const indexProperty = value.match(/^index\s*ii\s*[:#]?\s*(?:survey|gat|property|cts|plot)\s*[:#]?\s*([\w./-]+)\s*(?:\||,|;)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
   if (indexProperty) return { kind: "registration", payload: { type: "registration", surveyNumber: indexProperty[1].trim(), village: indexProperty[2].trim() } };
+  const registrationDocument = value.match(/^(?:index\s*ii|registration|sale\s*deed)\s*[:#]?\s*(?:document\s*)?([\w./-]+)\s*\|\s*(\d{4})\s*\|\s*(.+?)\s*\|\s*(?:village\s*[:=]?\s*)?(.+)$/i);
+  if (registrationDocument) return { kind: "registration", payload: { type: "registration", documentNumber: registrationDocument[1].trim(), registrationYear: registrationDocument[2], subRegistrarOffice: registrationDocument[3].trim(), village: registrationDocument[4].trim() } };
   const registration = value.match(/^(?:index\s*ii|registration|sale\s*deed)\s*[:#]?\s*(.+?)\s*(?:\||,|;)\s*(?:village\s*[:=]?\s*)?(.+)$/i);
   if (registration) return { kind: "registration", payload: { type: "registration", registrationNumber: registration[1].trim(), village: registration[2].trim() } };
   const document = value.match(/^(?:document)\s*[:#]?\s*(.+)$/i);
