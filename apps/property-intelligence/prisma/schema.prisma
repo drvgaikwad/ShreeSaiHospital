@@ -75,6 +75,7 @@ model State {
   sourceBatchId String?
   sourceBatch GeographyImportBatch? @relation("StateSourceBatch", fields: [sourceBatchId], references: [id])
   aliases GeographyAlias[] @relation("StateAliases")
+  externalCodes GeographyExternalCode[] @relation("StateExternalCodes")
 }
 model District {
   id String @id @default(cuid())
@@ -86,6 +87,7 @@ model District {
   sourceBatchId String?
   sourceBatch GeographyImportBatch? @relation("DistrictSourceBatch", fields: [sourceBatchId], references: [id])
   aliases GeographyAlias[] @relation("DistrictAliases")
+  externalCodes GeographyExternalCode[] @relation("DistrictExternalCodes")
   @@unique([stateId, name])
   @@unique([stateId, code])
   @@index([code])
@@ -100,6 +102,7 @@ model Taluka {
   sourceBatchId String?
   sourceBatch GeographyImportBatch? @relation("TalukaSourceBatch", fields: [sourceBatchId], references: [id])
   aliases GeographyAlias[] @relation("TalukaAliases")
+  externalCodes GeographyExternalCode[] @relation("TalukaExternalCodes")
   @@unique([districtId, name])
   @@unique([districtId, code])
   @@index([code])
@@ -116,6 +119,7 @@ model Village {
   sourceBatchId String?
   sourceBatch GeographyImportBatch? @relation("VillageSourceBatch", fields: [sourceBatchId], references: [id])
   aliases GeographyAlias[] @relation("VillageAliases")
+  externalCodes GeographyExternalCode[] @relation("VillageExternalCodes")
   @@unique([talukaId, name])
   @@unique([talukaId, localCode])
   @@index([localCode])
@@ -139,9 +143,38 @@ model GeographyImportBatch {
   talukas Taluka[] @relation("TalukaSourceBatch")
   villages Village[] @relation("VillageSourceBatch")
   aliases GeographyAlias[]
+  externalCodes GeographyExternalCode[]
   @@index([sourceRegistryId, retrievedAt])
   @@index([stateCode, districtCode, retrievedAt])
 }
+
+model GeographyExternalCode {
+  id String @id @default(cuid())
+  sourceSystem String @db.VarChar(40)
+  entityType String @db.VarChar(20)
+  code String @db.VarChar(50)
+  sourceRegistryId String
+  sourceBatchId String
+  stateId String?
+  districtId String?
+  talukaId String?
+  villageId String?
+  retrievedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  sourceRegistry SourceRegistry @relation(fields: [sourceRegistryId], references: [id])
+  sourceBatch GeographyImportBatch @relation(fields: [sourceBatchId], references: [id])
+  state State? @relation("StateExternalCodes", fields: [stateId], references: [id], onDelete: Cascade)
+  district District? @relation("DistrictExternalCodes", fields: [districtId], references: [id], onDelete: Cascade)
+  taluka Taluka? @relation("TalukaExternalCodes", fields: [talukaId], references: [id], onDelete: Cascade)
+  village Village? @relation("VillageExternalCodes", fields: [villageId], references: [id], onDelete: Cascade)
+  @@unique([sourceSystem, entityType, code])
+  @@index([stateId, sourceSystem])
+  @@index([districtId, sourceSystem])
+  @@index([talukaId, sourceSystem])
+  @@index([villageId, sourceSystem])
+  @@index([sourceBatchId])
+}
+
 model GeographyAlias {
   id String @id @default(cuid())
   stateId String?
@@ -223,6 +256,7 @@ model SourceRegistry {
   importBatches ImportBatch[]
   geographyBatches GeographyImportBatch[]
   geographyAliases GeographyAlias[]
+  geographyCodes GeographyExternalCode[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([stateCode, recordCategory])
