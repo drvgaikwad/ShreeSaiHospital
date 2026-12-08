@@ -18,6 +18,8 @@ If either value is absent or invalid, quoting is disabled. The browser cannot su
 - Persists the exact amount in paise, INR currency, price version, token hash and 10-minute expiry.
 - Repeated request with the same idempotency key and same customer/token returns the same active quote.
 - A token cannot create multiple quotes.
+- A database partial unique index permits only one ACTIVE quote per customer + parcel, even if the same parcel was discovered through multiple searches.
+- An expired active quote is marked EXPIRED before a replacement quote can be created.
 - No price is charged and no entitlement is granted by quote creation.
 
 ## Not yet connected
