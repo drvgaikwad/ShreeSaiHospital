@@ -10,16 +10,34 @@ type Query = ParcelQuery | PersonQuery;
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 const parcelDetails = {
-  include: {
+  select: {
+    surveyNumber: true,
+    subDivision: true,
     village: {
-      include: {
+      select: {
+        name: true,
         taluka: {
-          include: {
-            district: { include: { state: true } }
+          select: {
+            name: true,
+            district: {
+              select: {
+                name: true,
+                state: { select: { name: true, code: true } }
+              }
+            }
           }
         }
       }
     }
+  }
+};
+
+const sourceRecordDetails = {
+  select: {
+    id: true, recordType: true, status: true, sourcePublishedAt: true,
+    retrievedAt: true, contentHash: true,
+    sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
+    parcel: parcelDetails
   }
 };
 
@@ -52,7 +70,10 @@ export async function POST(request: NextRequest) {
           parcel: { surveyNumber, village: geography },
           sourceRegistry: { enabled: true, termsReviewed: true }
         },
-        include: { sourceRegistry: true, parcel: parcelDetails },
+        include: {
+          sourceRegistry: { select: { name: true, officialUrl: true, accessMethod: true } },
+          parcel: parcelDetails
+        },
         orderBy: { retrievedAt: "desc" },
         take: 50
       });
@@ -82,11 +103,7 @@ export async function POST(request: NextRequest) {
             parcel: { village: geography }
           }
         },
-        include: {
-          sourceRecord: {
-            include: { sourceRegistry: true, parcel: parcelDetails }
-          }
-        },
+        include: { sourceRecord: sourceRecordDetails },
         orderBy: { createdAt: "desc" },
         take: 50
       });
