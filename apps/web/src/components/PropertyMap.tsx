@@ -23,7 +23,7 @@ export default function PropertyMap() {
           style: "https://tiles.openfreemap.org/styles/liberty",
           center: [72.9781, 19.2183],
           zoom: 10,
-          attributionControl: true,
+          attributionControl: { compact: true },
           cooperativeGestures: true,
         });
         map.addControl(new maplibre.NavigationControl({ showCompass: true }), "top-right");
