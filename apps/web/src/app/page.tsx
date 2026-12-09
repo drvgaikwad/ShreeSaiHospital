@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import PropertyMap from "../components/PropertyMap";
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BookOpen, Building2,
   ChevronDown, ChevronRight, CircleHelp, Compass, FileCheck2, FileSearch,
@@ -152,14 +153,7 @@ export default function HomePage() {
           <section className="bt-map-section" id="map-explore">
             <div className="bt-section-head"><div><span className="bt-section-eyebrow">GEOGRAPHIC DISCOVERY</span><h2>Start from the place, not just the paperwork.</h2><p>Explore a location and narrow down to the records and identifiers available for it.</p></div><button className="bt-text-link" onClick={() => {switchMode("map");document.getElementById("property-query")?.focus();}}>Open map search <ArrowRight size={15}/></button></div>
             <div className="bt-map-preview">
-              <div className="bt-map-art" aria-label="Illustrative map preview; live parcel layers are not connected yet">
-                <div className="bt-map-water water-a"/><div className="bt-map-water water-b"/>
-                <div className="bt-map-road road-a"/><div className="bt-map-road road-b"/><div className="bt-map-road road-c"/><div className="bt-map-road road-d"/>
-                <div className="bt-map-block block-a"/><div className="bt-map-block block-b"/><div className="bt-map-block block-c"/><div className="bt-map-block block-d"/>
-                <span className="bt-map-label label-city">THANE</span><span className="bt-map-label label-place">MANPADA</span><span className="bt-map-label label-road">GHODBUNDER ROAD</span>
-                <span className="bt-map-pin"><MapPin size={18}/></span>
-                <span className="bt-map-attribution">Illustrative map preview</span>
-              </div>
+              <PropertyMap />
               <div className="bt-map-aside"><span className="bt-map-aside-icon"><MapPin size={19}/></span><div><strong>Explore Maharashtra first</strong><p>Begin with a village, locality, survey number or CTS reference. Parcel-level map data will appear only when a permitted source is connected.</p></div><button onClick={() => {switchMode("map");choosePrompt("Explore property records around Thane, Maharashtra");document.getElementById("property-query")?.focus();}}>Explore this area <ArrowRight size={15}/></button></div>
             </div>
           </section>
