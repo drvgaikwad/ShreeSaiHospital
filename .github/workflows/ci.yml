@@ -27,7 +27,7 @@ jobs:
           version: 9
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - working-directory: apps/web
         run: pnpm install --no-frozen-lockfile && pnpm build
   android:
