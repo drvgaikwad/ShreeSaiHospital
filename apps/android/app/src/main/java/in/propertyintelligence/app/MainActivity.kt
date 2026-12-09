@@ -3,7 +3,6 @@ package com.propertyintelligence.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +23,8 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Sparkles
-import androidx.compose.material.icons.filled.Wallet
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -91,9 +90,9 @@ private fun BhoomiTraceApp() {
                     listOf(
                         Triple("Home", Icons.Filled.Home, "Discover"),
                         Triple("Map", Icons.Filled.Map, "Explore"),
-                        Triple("Ask", Icons.Filled.Sparkles, "Ask"),
+                        Triple("Ask", Icons.Filled.AutoAwesome, "Ask"),
                         Triple("Records", Icons.Filled.Description, "Records"),
-                        Triple("Plans", Icons.Filled.Wallet, "Plans")
+                        Triple("Plans", Icons.Filled.AccountBalanceWallet, "Plans")
                     ).forEach { (label, icon, title) ->
                         NavigationBarItem(
                             selected = tab == label,
@@ -142,16 +141,14 @@ private fun BhoomiTraceApp() {
                 }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Icon(Icons.Filled.Sparkles, null, tint = Teal, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.AutoAwesome, null, tint = Teal, modifier = Modifier.size(16.dp))
                         Text("YOUR PROPERTY RESEARCH WORKSPACE", color = Teal, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     }
                     Spacer(Modifier.height(12.dp))
-                    AnimatedContent(targetState = promptIndex % 3, label = "dynamic-headline") { index ->
-                        Text(
-                            listOf("What do you want to understand about this property?", "Which property record are you looking for?", "Let's investigate the records, not guess the answer.")[index],
-                            color = Ink, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text(
+                        listOf("What do you want to understand about this property?", "Which property record are you looking for?", "Let's investigate the records, not guess the answer.")[promptIndex % 3],
+                        color = Ink, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(7.dp))
                     Text("Search locations and property identifiers. Follow every finding back to its source.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
                 }
@@ -164,7 +161,7 @@ private fun BhoomiTraceApp() {
                     ) {
                         Column(Modifier.padding(15.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Sparkles, null, tint = Teal, modifier = Modifier.size(17.dp))
+                                Icon(Icons.Filled.AutoAwesome, null, tint = Teal, modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(7.dp))
                                 Text(if (mode == "Chat") "Ask BhoomiTrace · Maharashtra" else "Explore the map · Maharashtra", color = Teal, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
@@ -191,7 +188,7 @@ private fun BhoomiTraceApp() {
                                             selected = mode == item,
                                             onClick = { mode = item; promptIndex = 0; message = "" },
                                             label = { Text(item, fontSize = 11.sp) },
-                                            leadingIcon = { Icon(if (item == "Chat") Icons.Filled.Sparkles else Icons.Filled.Map, null, modifier = Modifier.size(15.dp)) }
+                                            leadingIcon = { Icon(if (item == "Chat") Icons.Filled.AutoAwesome else Icons.Filled.Map, null, modifier = Modifier.size(15.dp)) }
                                         )
                                     }
                                 }
